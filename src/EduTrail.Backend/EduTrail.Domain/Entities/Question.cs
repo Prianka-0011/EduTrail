@@ -17,6 +17,7 @@ namespace EduTrail.Domain.Entities
         public List<string> Tags { get; set; } = new();
 
         public string QuestionHtml { get; set; } = string.Empty;
+        public bool ShowCorrectAnswer { get; set; }
 
         public string ServerPy { get; set; } = string.Empty;
         public int? Week { get; set; }
