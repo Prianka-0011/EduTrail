@@ -126,6 +126,16 @@ namespace EduTrail.Infrastructure
             services.AddScoped<IQuestionCatalogWriter>(sp => sp.GetRequiredService<DbQuestionCatalogReader>());
             services.AddSingleton<IQuestionInstanceStore, InMemoryQuestionInstanceStore>();
             services.AddScoped<IQuestionGrader, QuestionGradingEngine>();
+            services.AddSingleton<IQuestionTemplateRenderer, HandlebarsTemplateRenderer>();
+
+            // Register every IQuestionGenerator in this assembly, then the registry over them.
+            foreach (var type in typeof(QuestionGeneratorRegistry).Assembly.GetTypes()
+                .Where(t => !t.IsAbstract && !t.IsInterface &&
+                            typeof(EduTrail.Application.QuestionCatalog.Generation.IQuestionGenerator).IsAssignableFrom(t)))
+            {
+                services.AddSingleton(typeof(EduTrail.Application.QuestionCatalog.Generation.IQuestionGenerator), type);
+            }
+            services.AddSingleton<EduTrail.Application.QuestionCatalog.Generation.IQuestionGeneratorRegistry, QuestionGeneratorRegistry>();
             services.AddScoped<IQuestionScoreStore, QuestionScoreStore>();
             services.AddSingleton<ICodeRunConcurrencyLimiter, CodeRunConcurrencyLimiter>();
             services.AddScoped<AuditInterceptor>();

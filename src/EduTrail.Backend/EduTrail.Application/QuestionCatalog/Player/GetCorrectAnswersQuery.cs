@@ -32,10 +32,10 @@ namespace EduTrail.Application.QuestionCatalog
                 var instance = _store.Get(request.InstanceId);
                 if (instance is null) return null;
 
-                var files = await _reader.GetQuestionFilesAsync(instance.Slug);
-                var codeNames = files is null
+                var record = await _reader.GetQuestionAsync(instance.Slug);
+                var codeNames = record is null
                     ? new HashSet<string>()
-                    : CodeEditorName.Matches(files.QuestionHtml)
+                    : CodeEditorName.Matches(record.Template)
                         .Select(m => m.Groups[1].Value)
                         .ToHashSet();
 

@@ -56,14 +56,6 @@ namespace EduTrail.Infrastructure.Services
                 string.IsNullOrWhiteSpace(row.GeneratorKey) ? row.Slug : row.GeneratorKey);
         }
 
-        // Temporary shim so not-yet-migrated player consumers keep building.
-        // ServerPy is always empty; only the template is used.
-        public async Task<QuestionFiles?> GetQuestionFilesAsync(string slug)
-        {
-            var row = await FindAsync(slug);
-            return row is null ? null : new QuestionFiles(string.Empty, row.Template);
-        }
-
         public async Task<string?> CreateQuestionAsync(QuestionDraft draft)
         {
             var baseSlug = Slugify(draft.Title);

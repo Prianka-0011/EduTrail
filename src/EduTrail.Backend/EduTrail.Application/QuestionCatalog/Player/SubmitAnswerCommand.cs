@@ -37,10 +37,10 @@ namespace EduTrail.Application.QuestionCatalog
                 var instance = _store.Get(request.InstanceId);
                 if (instance is null) return null;
 
-                var files = await _reader.GetQuestionFilesAsync(instance.Slug);
-                if (files is null) return null;
+                var record = await _reader.GetQuestionAsync(instance.Slug);
+                if (record is null) return null;
 
-                var feedback = await _grader.GradeAsync(files.QuestionHtml, request.Answers, instance.CorrectAnswers);
+                var feedback = await _grader.GradeAsync(record.Template, request.Answers, instance.CorrectAnswers);
 
                 var overallScore = feedback.Count > 0
                     ? feedback.Values.Average(f => f.Score)

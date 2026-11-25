@@ -1,10 +1,12 @@
+using System.Text.Json;
+using EduTrail.Application.QuestionCatalog.Generation;
 using EduTrail.Application.Shared;
 using MediatR;
 
 namespace EduTrail.Application.QuestionCatalog
 {
-    // Generates a new instance of a question: runs server.py, stores the correct
-    // answers server-side, and returns the rendered question.html.
+    // Generates a new instance of a question: loads the DB record, runs its compiled
+    // generator, stores the correct answers server-side, and returns the rendered HTML.
     public class CreateQuestionInstanceCommand : IRequest<QuestionInstanceDto?>
     {
         public string Slug { get; set; } = string.Empty;
@@ -12,20 +14,23 @@ namespace EduTrail.Application.QuestionCatalog
         public class Handler : IRequestHandler<CreateQuestionInstanceCommand, QuestionInstanceDto?>
         {
             private readonly IQuestionCatalogReader _reader;
-            private readonly IPythonQuestionClient _python;
+            private readonly IQuestionGeneratorRegistry _generators;
+            private readonly IQuestionTemplateRenderer _renderer;
             private readonly IQuestionInstanceStore _store;
             private readonly IQuestionScoreStore _scores;
             private readonly ICurrentUserService _currentUser;
 
             public Handler(
                 IQuestionCatalogReader reader,
-                IPythonQuestionClient python,
+                IQuestionGeneratorRegistry generators,
+                IQuestionTemplateRenderer renderer,
                 IQuestionInstanceStore store,
                 IQuestionScoreStore scores,
                 ICurrentUserService currentUser)
             {
                 _reader = reader;
-                _python = python;
+                _generators = generators;
+                _renderer = renderer;
                 _store = store;
                 _scores = scores;
                 _currentUser = currentUser;
@@ -33,19 +38,24 @@ namespace EduTrail.Application.QuestionCatalog
 
             public async Task<QuestionInstanceDto?> Handle(CreateQuestionInstanceCommand request, CancellationToken cancellationToken)
             {
-                var files = await _reader.GetQuestionFilesAsync(request.Slug);
-                if (files is null) return null;
+                var record = await _reader.GetQuestionAsync(request.Slug);
+                if (record is null) return null;
 
-                var generated = await _python.GenerateAsync(files.ServerPy);
+                var generator = _generators.Resolve(record.GeneratorKey);
+                if (generator is null) return null;
 
-                var instance = _store.Save(request.Slug, generated.Params, generated.CorrectAnswers);
-                var renderedHtml = ParamSubstitution.Substitute(files.QuestionHtml, generated.Params);
+                var variant = generator.Generate(new SeededRandomSource());
+                var @params = JsonSerializer.SerializeToElement(variant.Params);
+                var correctAnswers = JsonSerializer.SerializeToElement(variant.CorrectAnswers);
+
+                var instance = _store.Save(request.Slug, @params, correctAnswers);
+                var renderedHtml = _renderer.Render(record.Template, @params);
 
                 // Surface the user's previous best for this question so the player can show it.
                 var bestScore = await _scores.GetBestScoreAsync(
                     _currentUser.GetUserId(), request.Slug, cancellationToken);
 
-                return new QuestionInstanceDto(instance.Id, renderedHtml, generated.Params, ShowCorrectAnswer: true, BestScore: bestScore);
+                return new QuestionInstanceDto(instance.Id, renderedHtml, @params, record.ShowCorrectAnswer, bestScore);
             }
         }
     }

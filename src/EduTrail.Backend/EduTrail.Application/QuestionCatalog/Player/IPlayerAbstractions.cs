@@ -2,9 +2,6 @@ using System.Text.Json;
 
 namespace EduTrail.Application.QuestionCatalog
 {
-    // The on-disk files that make up a question.
-    public record QuestionFiles(string ServerPy, string QuestionHtml);
-
     // A generated instance held server-side between creation and grading.
     public class StoredQuestionInstance
     {
