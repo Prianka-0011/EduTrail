@@ -119,6 +119,22 @@ using (var scope = app.Services.CreateScope())
 {
     var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     context.Database.Migrate();
+
+    // Import the legacy questions/<slug>/ folders into the database (idempotent).
+    var registry = scope.ServiceProvider
+        .GetRequiredService<EduTrail.Application.QuestionCatalog.Generation.IQuestionGeneratorRegistry>();
+    var seeder = new QuestionSeeder(context, registry);
+    var questionsPath = QuestionSeeder.ResolvePath(builder.Configuration["QuestionCatalog:QuestionsPath"]);
+    if (questionsPath is not null)
+    {
+        var summary = await seeder.SeedAsync(questionsPath);
+        Console.WriteLine($"[QuestionSeeder] created {summary.Created}, already present {summary.AlreadyPresent}, " +
+                          $"skipped (no generator): {string.Join(", ", summary.SkippedNoGenerator)}");
+    }
+    else
+    {
+        Console.WriteLine("[QuestionSeeder] questions directory not found; skipping import.");
+    }
 }
 
 app.UseForwardedHeaders();
