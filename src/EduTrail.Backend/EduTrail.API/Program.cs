@@ -41,18 +41,19 @@ builder.Services.AddSwaggerGen();
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 
-// Typed HTTP client for the Python question sandbox service.
-builder.Services.AddHttpClient<IPythonQuestionClient, PythonQuestionClient>(client =>
+// Typed HTTP client for Judge0 (compiles + runs student code). Base URL points at a
+// self-hosted or cloud Judge0; an optional auth header carries a cloud/API token.
+builder.Services.AddHttpClient<ICodeRunnerClient, Judge0CodeRunnerClient>(client =>
 {
-    var baseUrl = builder.Configuration["PythonService:BaseUrl"] ?? "http://localhost:8001";
+    var baseUrl = builder.Configuration["Judge0:BaseUrl"] ?? "http://localhost:2358";
+    if (!baseUrl.EndsWith('/')) baseUrl += "/";
     client.BaseAddress = new Uri(baseUrl);
-});
 
-// Typed HTTP client for the isolated code-runner service (C/C++ execution).
-builder.Services.AddHttpClient<ICodeRunnerClient, CodeRunnerClient>(client =>
-{
-    client.BaseAddress = new Uri(builder.Configuration["CodeRunner:BaseUrl"] ?? "http://localhost:8002");
-    client.DefaultRequestHeaders.Add("X-Runner-Secret", builder.Configuration["CodeRunner:Secret"] ?? "");
+    var headerName = builder.Configuration["Judge0:AuthHeaderName"];
+    var authKey = builder.Configuration["Judge0:AuthKey"];
+    if (!string.IsNullOrWhiteSpace(headerName) && !string.IsNullOrWhiteSpace(authKey))
+        client.DefaultRequestHeaders.Add(headerName, authKey);
+
     client.Timeout = TimeSpan.FromSeconds(60);
 });
 
