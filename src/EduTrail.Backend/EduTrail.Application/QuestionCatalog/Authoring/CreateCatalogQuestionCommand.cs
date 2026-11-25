@@ -9,15 +9,15 @@ namespace EduTrail.Application.QuestionCatalog
     // input, or Forbidden when the caller isn't an instructor.
     public record CreateCatalogQuestionResult(string? Slug, string? Error, bool Forbidden);
 
-    // Creates a new file-based question. Restricted to instructors because the body
-    // includes server.py, which the sandbox executes.
+    // Creates a new catalog question (template + metadata). Restricted to instructors.
+    // Variant generation is a compiled generator chosen by GeneratorKey.
     public class CreateCatalogQuestionCommand : IRequest<CreateCatalogQuestionResult>
     {
         public string Title { get; set; } = string.Empty;
         public string Topic { get; set; } = string.Empty;
         public string Tags { get; set; } = string.Empty;
-        public string QuestionHtml { get; set; } = string.Empty;
-        public string ServerPy { get; set; } = string.Empty;
+        public string Template { get; set; } = string.Empty;
+        public string GeneratorKey { get; set; } = string.Empty;
 
         public class Handler : IRequestHandler<CreateCatalogQuestionCommand, CreateCatalogQuestionResult>
         {
@@ -41,10 +41,10 @@ namespace EduTrail.Application.QuestionCatalog
 
                 if (string.IsNullOrWhiteSpace(request.Title))
                     return new CreateCatalogQuestionResult(null, "Title is required.", false);
-                if (string.IsNullOrWhiteSpace(request.QuestionHtml))
-                    return new CreateCatalogQuestionResult(null, "question.html is required.", false);
-                if (string.IsNullOrWhiteSpace(request.ServerPy))
-                    return new CreateCatalogQuestionResult(null, "server.py is required.", false);
+                if (string.IsNullOrWhiteSpace(request.Template))
+                    return new CreateCatalogQuestionResult(null, "Template is required.", false);
+                if (string.IsNullOrWhiteSpace(request.GeneratorKey))
+                    return new CreateCatalogQuestionResult(null, "A generation logic key is required.", false);
 
                 var tags = request.Tags
                     .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
@@ -54,8 +54,8 @@ namespace EduTrail.Application.QuestionCatalog
                     request.Title.Trim(),
                     request.Topic.Trim(),
                     tags,
-                    request.QuestionHtml,
-                    request.ServerPy);
+                    request.Template,
+                    request.GeneratorKey.Trim());
 
                 var slug = await _writer.CreateQuestionAsync(draft);
                 return slug is null

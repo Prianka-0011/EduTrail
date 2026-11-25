@@ -33,7 +33,7 @@ namespace EduTrail.Application.QuestionCatalog
                 if (!isInstructor)
                     return DeleteCatalogQuestionOutcome.Forbidden;
 
-                return _writer.DeleteQuestion(request.Slug)
+                return await _writer.DeleteQuestionAsync(request.Slug)
                     ? DeleteCatalogQuestionOutcome.Deleted
                     : DeleteCatalogQuestionOutcome.NotFound;
             }

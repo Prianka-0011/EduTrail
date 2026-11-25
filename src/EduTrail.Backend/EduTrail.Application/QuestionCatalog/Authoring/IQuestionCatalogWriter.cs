@@ -1,26 +1,26 @@
 namespace EduTrail.Application.QuestionCatalog
 {
-    // A new question's contents, as entered in the Add Question form.
+    // A new question's contents, as entered in the Add Question form. The Handlebars
+    // template plus which registered generator produces its variants.
     public record QuestionDraft(
         string Title,
         string Topic,
         List<string> Tags,
-        string QuestionHtml,
-        string ServerPy);
+        string Template,
+        string GeneratorKey);
 
-    // Writes a new question folder (info.json / question.html / server.py) to disk.
+    // Creates, deletes, and schedules catalog questions in the database.
     public interface IQuestionCatalogWriter
     {
-        // Returns the generated slug, or null if the questions directory can't be resolved.
+        // Returns the generated slug, or null on failure.
         Task<string?> CreateQuestionAsync(QuestionDraft draft);
 
-        // Deletes a question folder. Returns true if removed, false if the slug is
-        // invalid or the folder doesn't exist.
-        bool DeleteQuestion(string slug);
+        // Deletes a question row. Returns true if removed, false if the slug is
+        // invalid or the question doesn't exist.
+        Task<bool> DeleteQuestionAsync(string slug);
 
-        // Sets (or clears, when null) the week/day scheduling fields in a question's
-        // info.json, preserving every other field. Returns true if written, false if
-        // the slug is invalid or the question doesn't exist.
+        // Sets (or clears, when null) the week/day scheduling fields on a question.
+        // Returns true if written, false if the question doesn't exist.
         Task<bool> SetScheduleAsync(string slug, int? week, int? day);
     }
 }

@@ -121,9 +121,9 @@ namespace EduTrail.Infrastructure
             services.AddScoped<IHelpRequestDashboardRepository, HelpRequestDashboardRepository>();
             services.AddScoped<IFolderRepository, FolderRepository>();
             services.AddScoped<IPostRepository, PostRepository>();
-            services.AddScoped<QuestionCatalogReader>();
-            services.AddScoped<IQuestionCatalogReader>(sp => sp.GetRequiredService<QuestionCatalogReader>());
-            services.AddScoped<IQuestionCatalogWriter>(sp => sp.GetRequiredService<QuestionCatalogReader>());
+            services.AddScoped<DbQuestionCatalogReader>();
+            services.AddScoped<IQuestionCatalogReader>(sp => sp.GetRequiredService<DbQuestionCatalogReader>());
+            services.AddScoped<IQuestionCatalogWriter>(sp => sp.GetRequiredService<DbQuestionCatalogReader>());
             services.AddSingleton<IQuestionInstanceStore, InMemoryQuestionInstanceStore>();
             services.AddScoped<IQuestionGrader, QuestionGradingEngine>();
             services.AddScoped<IQuestionScoreStore, QuestionScoreStore>();

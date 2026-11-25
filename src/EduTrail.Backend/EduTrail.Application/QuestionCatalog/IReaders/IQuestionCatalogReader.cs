@@ -6,8 +6,14 @@ namespace EduTrail.Application.QuestionCatalog
     {
         Task<List<QuestionCatalogItemDto>> GetCatalogAsync();
 
-        // Reads server.py and question.html for a single question, or null if the slug
-        // is invalid or the files are missing.
+        // Loads a single question (template + metadata + generator key) by slug,
+        // or null if it doesn't exist. This is the DB-backed replacement for the old
+        // file read.
+        Task<QuestionRecord?> GetQuestionAsync(string slug);
+
+        // TEMPORARY SHIM (removed in the player-wiring task): returns the question's
+        // template as QuestionFiles so the not-yet-migrated player consumers keep
+        // building. ServerPy is always empty — generation no longer uses it.
         Task<QuestionFiles?> GetQuestionFilesAsync(string slug);
     }
 }
