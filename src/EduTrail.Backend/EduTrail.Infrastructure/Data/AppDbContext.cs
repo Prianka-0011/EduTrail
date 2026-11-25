@@ -35,6 +35,7 @@ namespace EduTrail.Infrastructure.Data
         public DbSet<Assessment> Assessments { get; set; } = null!;
         public DbSet<Submission> Submissions { get; set; } = null!;
         public DbSet<QuestionBestScore> QuestionBestScores { get; set; } = null!;
+        public DbSet<CatalogQuestion> CatalogQuestions { get; set; } = null!;
         public DbSet<Course> Courses { get; set; } = null!;
         public DbSet<Enrollment> Enrollments { get; set; } = null!;
         public DbSet<CourseOffering> CourseOfferings { get; set; } = null!;
@@ -92,6 +93,11 @@ namespace EduTrail.Infrastructure.Data
             // One best-score row per (user, question slug).
             modelBuilder.Entity<QuestionBestScore>()
                 .HasIndex(s => new { s.UserId, s.QuestionSlug })
+                .IsUnique();
+
+            // Catalog questions are addressed by a unique slug.
+            modelBuilder.Entity<CatalogQuestion>()
+                .HasIndex(q => q.Slug)
                 .IsUnique();
 
             modelBuilder.Entity<Post>()
