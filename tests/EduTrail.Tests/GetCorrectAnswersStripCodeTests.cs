@@ -44,4 +44,23 @@ public class GetCorrectAnswersStripCodeTests
         Assert.False(result!.Value.TryGetProperty("code", out _));          // hidden
         Assert.True(result!.Value.TryGetProperty("height", out _));          // kept
     }
+
+    [Fact]
+    public async Task GetCorrectAnswers_ReturnsNull_WhenShowCorrectAnswerIsFalse()
+    {
+        var correct = JsonSerializer.Deserialize<JsonElement>("""{ "height": 2 }""");
+        var instance = new StoredQuestionInstance { Id = Guid.NewGuid(), Slug = "q", CorrectAnswers = correct };
+
+        var reader = new FakeReader
+        {
+            Record = new QuestionRecord("q", Guid.NewGuid(), "Q", "T", new List<string>(), null, null,
+                ShowCorrectAnswer: false,
+                @"<pl-number-input answers-name=""height""></pl-number-input>", "q")
+        };
+
+        var handler = new GetCorrectAnswersQuery.Handler(new FakeStore(instance), reader);
+        var result = await handler.Handle(new GetCorrectAnswersQuery { InstanceId = instance.Id }, default);
+
+        Assert.False(result.HasValue); // fail closed: answers never revealed when disabled
+    }
 }

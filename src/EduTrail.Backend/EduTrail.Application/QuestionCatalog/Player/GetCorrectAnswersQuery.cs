@@ -33,11 +33,13 @@ namespace EduTrail.Application.QuestionCatalog
                 if (instance is null) return null;
 
                 var record = await _reader.GetQuestionAsync(instance.Slug);
-                var codeNames = record is null
-                    ? new HashSet<string>()
-                    : CodeEditorName.Matches(record.Template)
-                        .Select(m => m.Groups[1].Value)
-                        .ToHashSet();
+
+                // Fail closed: never reveal answers for a question whose author disabled it.
+                if (record is null || !record.ShowCorrectAnswer) return null;
+
+                var codeNames = CodeEditorName.Matches(record.Template)
+                    .Select(m => m.Groups[1].Value)
+                    .ToHashSet();
 
                 // Nothing to hide — return as-is.
                 if (codeNames.Count == 0 || instance.CorrectAnswers.ValueKind != JsonValueKind.Object)
