@@ -7,18 +7,10 @@ import { QuestionCatalogService } from '../services/question-catalog.service';
 import { DynamicQuestionRendererDirective } from '../player/dynamic-question-renderer.directive';
 import { COMPONENT_REGISTRY_PROVIDER } from '../player/component-registry';
 
-const DEFAULT_HTML = `<pl-question-panel>
+const DEFAULT_TEMPLATE = `<pl-question-panel>
   <p>Your question text here. Use {{params.x}} for random values.</p>
 </pl-question-panel>
 <pl-number-input answers-name="result" label="Answer" atol="0"></pl-number-input>`;
-
-const DEFAULT_PY = `import random
-
-def generate(data):
-    x = random.randint(1, 10)
-    data['params']['x'] = x
-    data['correct_answers']['result'] = x * 2  # set correct answer
-`;
 
 @Component({
   selector: 'app-question-add',
@@ -34,8 +26,8 @@ export class QuestionAddComponent {
   title = '';
   topic = '';
   tags = '';
-  questionHtml = DEFAULT_HTML;
-  serverPy = DEFAULT_PY;
+  template = DEFAULT_TEMPLATE;
+  generatorKey = '';
   saving = false;
   error = '';
 
@@ -43,8 +35,8 @@ export class QuestionAddComponent {
 
   save(): void {
     if (!this.title.trim()) { this.error = 'Title is required.'; return; }
-    if (!this.questionHtml.trim()) { this.error = 'question.html is required.'; return; }
-    if (!this.serverPy.trim()) { this.error = 'server.py is required.'; return; }
+    if (!this.template.trim()) { this.error = 'Template is required.'; return; }
+    if (!this.generatorKey.trim()) { this.error = 'A generation logic key is required.'; return; }
 
     this.saving = true;
     this.error = '';
@@ -53,8 +45,8 @@ export class QuestionAddComponent {
       title: this.title.trim(),
       topic: this.topic.trim(),
       tags: this.tags,
-      questionHtml: this.questionHtml,
-      serverPy: this.serverPy,
+      template: this.template,
+      generatorKey: this.generatorKey.trim(),
     }).subscribe({
       next: () => this.router.navigate(['/learning-suite/questions']),
       error: err => {

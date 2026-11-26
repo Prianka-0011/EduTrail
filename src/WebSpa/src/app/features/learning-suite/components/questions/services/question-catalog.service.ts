@@ -33,7 +33,7 @@ export class QuestionCatalogService {
   }
 
   createQuestion(req: {
-    title: string; topic: string; tags: string; questionHtml: string; serverPy: string;
+    title: string; topic: string; tags: string; template: string; generatorKey: string;
   }): Observable<{ slug: string }> {
     return this.http.post<{ slug: string }>(this.baseUrl, req);
   }

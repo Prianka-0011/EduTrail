@@ -9,7 +9,7 @@
 
   <div *ngIf="activeTab === 'preview'" class="preview-panel">
     <p class="preview-note">Live preview — <code>{{ '{{' }}params.x{{ '}}' }}</code> placeholders aren't substituted until the question is saved and run.</p>
-    <div class="preview-body" [appDynamicQuestion]="questionHtml"></div>
+    <div class="preview-body" [appDynamicQuestion]="template"></div>
   </div>
 
   <div *ngIf="activeTab === 'form'" class="form-grid">
@@ -38,12 +38,13 @@
 
     <div class="code-col">
       <div class="field">
-        <label>question.html</label>
-        <textarea [(ngModel)]="questionHtml" rows="10" spellcheck="false"></textarea>
+        <label>Template <span class="hint">(Handlebars)</span></label>
+        <textarea [(ngModel)]="template" rows="12" spellcheck="false"></textarea>
       </div>
       <div class="field">
-        <label>server.py</label>
-        <textarea [(ngModel)]="serverPy" rows="10" spellcheck="false"></textarea>
+        <label>Generation logic <span class="hint">(registered generator key)</span></label>
+        <input type="text" [(ngModel)]="generatorKey" placeholder="e.g. modular-arithmetic" />
+        <small class="hint">Variants are produced by a compiled C# generator with this key. Use an existing key (e.g. a question slug); new generation logic ships with the backend.</small>
       </div>
     </div>
   </div>
