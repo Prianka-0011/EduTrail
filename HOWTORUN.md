@@ -1,13 +1,17 @@
 # How to Run EduTrail
 
-EduTrail has **four parts** that run together:
+EduTrail has **three parts** that run together, plus an external code-execution
+service (**Judge0**) used only for code-editor questions:
 
 | Part | Tech | URL | Needed for |
 |------|------|-----|------------|
 | Database | PostgreSQL (Docker) | `localhost:5432` | everything |
 | Backend API | ASP.NET Core (.NET 10) | `https://localhost:7238` | everything |
-| Python sandbox | FastAPI / Uvicorn | `http://localhost:8001` | playing & creating questions |
 | Frontend | Angular 19 | `https://localhost:4200` | the UI |
+| Judge0 (external) | Cloud or self-hosted | configured in `appsettings.json` | C/C++ code questions |
+
+Question generation and templating now run **inside the backend** (compiled C#
+generators + Handlebars) — there is no longer a separate Python service.
 
 All folder paths below are relative to the **repo root**, which is the folder that
 contains `EduTrail.sln` (e.g. `E:\Projects\eduTrail\EduTrail`).
@@ -18,8 +22,8 @@ contains `EduTrail.sln` (e.g. `E:\Projects\eduTrail\EduTrail`).
 
 - **.NET 10 SDK** — `dotnet --version`
 - **Node.js 18+** — `node -v`
-- **Python 3.11+** — `python --version`
-- **Docker Desktop** — `docker --version`
+- **Docker Desktop** — `docker --version` (for PostgreSQL, and optionally a
+  self-hosted Judge0)
 
 First time only, trust the local HTTPS dev certificate:
 
@@ -36,8 +40,7 @@ docker compose up -d database-edu-trail
 ```
 
 This starts PostgreSQL on `localhost:5432` with database `EduTrailDb`
-(user `postgres`, password `EduTrail123!`). The backend's defaults already match,
-so no extra configuration is needed.
+(user `postgres`, password `EduTrail123!`). The backend's defaults already match.
 
 > **Port 5432 already in use?** If you also have PostgreSQL installed directly on
 > Windows, it occupies 5432 and the backend will fail with
@@ -49,60 +52,7 @@ Check it: `docker ps` should list `edu-trail-postgres` as `Up`.
 
 ---
 
-## 2. Python sandbox (run from `python-service/`)
-
-First time only — create a virtual environment and install dependencies:
-
-```powershell
-cd python-service
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-```
-
-Every time — start the service:
-
-```powershell
-cd python-service
-.\.venv\Scripts\python.exe -m uvicorn main:app --port 8001
-```
-
-Leave this terminal running. It executes each question's `server.py` and must be up
-before you open or create a question.
-
----
-
-## 2b. Code runner (run from `code-runner/`) — for C/C++ code questions
-
-This service compiles and runs student C/C++ in isolated Docker containers, so
-**Docker Desktop must be running** and the compiler image pulled once:
-
-```powershell
-docker pull gcc:13
-```
-
-First time only — virtual environment and dependencies:
-
-```powershell
-cd code-runner
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-```
-
-Every time — start the service with a shared secret (must match the backend's
-`CodeRunner:Secret` in `appsettings.json`):
-
-```powershell
-cd code-runner
-$env:CODE_RUNNER_SECRET = "dev-code-runner-secret-change-me"
-.\.venv\Scripts\python.exe -m uvicorn main:app --port 8002
-```
-
-It listens on `127.0.0.1:8002` (localhost only) — do not pass `--host 0.0.0.0`.
-Only needed for the code-editor question type; other questions work without it.
-
----
-
-## 3. Backend API (run from the repo root)
+## 2. Backend API (run from the repo root)
 
 ```powershell
 dotnet run --project src/EduTrail.Backend/EduTrail.API --launch-profile https
@@ -110,11 +60,14 @@ dotnet run --project src/EduTrail.Backend/EduTrail.API --launch-profile https
 
 - Runs on `https://localhost:7238` (Swagger at `https://localhost:7238/swagger`).
 - Applies database migrations automatically on startup.
+- **Seeds the question catalog on startup**: imports each `questions/<slug>/`
+  folder into the database (idempotent by slug) when a matching C# generator is
+  registered. Watch for the `[QuestionSeeder]` line in the console.
 - Leave this terminal running.
 
 ---
 
-## 4. Frontend (run from `src/WebSpa/`)
+## 3. Frontend (run from `src/WebSpa/`)
 
 First time only — install packages:
 
@@ -137,6 +90,37 @@ Open **https://localhost:4200**.
 
 ---
 
+## Code execution — Judge0 (only for C/C++ code questions)
+
+Code-editor questions compile and run student code through **Judge0**
+(<https://judge0.com>). Other question types work without it.
+
+Configure it under `Judge0` in
+`src/EduTrail.Backend/EduTrail.API/appsettings.json`:
+
+```json
+"Judge0": {
+  "BaseUrl": "http://localhost:2358",
+  "AuthHeaderName": "",
+  "AuthKey": "",
+  "CpuTimeLimit": "5",
+  "MemoryLimit": "256000",
+  "LanguageIds": { "cpp": 54, "c": 50, "python": 71, "java": 62 }
+}
+```
+
+Pick one:
+
+- **Self-hosted (no egress / no cost):** run Judge0 in Docker and point `BaseUrl`
+  at it (default `http://localhost:2358`). See the Judge0 install guide for the
+  `docker-compose` setup. Leave `AuthHeaderName`/`AuthKey` empty unless you set a
+  token.
+- **Cloud (RapidAPI):** set `BaseUrl` to the Judge0 CE RapidAPI host and
+  `AuthHeaderName` to `X-RapidAPI-Key` with your key in `AuthKey`. Note: student
+  code leaves your server, and tiers cap submissions per day.
+
+---
+
 ## Start order (quick reference)
 
 Run each in **its own terminal**, in this order:
@@ -145,18 +129,13 @@ Run each in **its own terminal**, in this order:
 # Terminal 1 — repo root
 docker compose up -d database-edu-trail
 
-# Terminal 2 — python-service/
-.\.venv\Scripts\python.exe -m uvicorn main:app --port 8001
-
-# Terminal 3 — code-runner/ (only for C/C++ code questions; needs Docker)
-$env:CODE_RUNNER_SECRET = "dev-code-runner-secret-change-me"
-.\.venv\Scripts\python.exe -m uvicorn main:app --port 8002
-
-# Terminal 4 — repo root
+# Terminal 2 — repo root
 dotnet run --project src/EduTrail.Backend/EduTrail.API --launch-profile https
 
-# Terminal 5 — src/WebSpa/
+# Terminal 3 — src/WebSpa/
 npm start
+
+# (Judge0: self-hosted container or cloud endpoint, only for code questions)
 ```
 
 Then browse to **https://localhost:4200**.
@@ -169,12 +148,13 @@ Then browse to **https://localhost:4200**.
 - **Password:** `Admin@123`
 
 This is the seeded **Instructor** account (can Browse, Add, and Delete questions).
-The **Start Exam** menu item only appears for **Student** accounts.
+Students see the **Participants**, **Exam**, and **Practice** menu items.
 
 ---
 
 ## Stopping
 
-- Frontend / backend / Python: press `Ctrl+C` in each terminal.
+- Frontend / backend: press `Ctrl+C` in each terminal.
 - Database: `docker compose stop database-edu-trail` (data is kept),
   or `docker compose down` to remove the container.
+```

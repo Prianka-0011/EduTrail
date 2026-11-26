@@ -11,12 +11,6 @@ namespace EduTrail.Application.QuestionCatalog
         public JsonElement CorrectAnswers { get; set; }
     }
 
-    // Runs a question's server.py in the Python sandbox service.
-    public interface IPythonQuestionClient
-    {
-        Task<GenerateResult> GenerateAsync(string serverPy);
-    }
-
     // Holds generated instances so a later submission can be graded against them.
     public interface IQuestionInstanceStore
     {

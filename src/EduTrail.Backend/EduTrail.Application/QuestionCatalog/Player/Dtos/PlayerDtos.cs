@@ -1,17 +1,7 @@
 using System.Text.Json;
-using System.Text.Json.Serialization;
 
 namespace EduTrail.Application.QuestionCatalog
 {
-    // Raw result of running a question's server.py generate() in the Python sandbox.
-    public class GenerateResult
-    {
-        [JsonPropertyName("params")]
-        public JsonElement Params { get; set; }
-
-        [JsonPropertyName("correct_answers")]
-        public JsonElement CorrectAnswers { get; set; }
-    }
 
     // A rendered question instance returned to the frontend player.
     // BestScore is the signed-in user's stored best for this question (null if none yet).
