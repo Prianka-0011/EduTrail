@@ -12,6 +12,7 @@ namespace EduTrail.Application.QuestionCatalog.Generation
             {
                 ["add"] = "Random x (1–10) → answer 2·x.",
                 ["double-a-number"] = "Random x (1–10) → answer 2·x.",
+                ["triple-a-number"] = "Random x (1–10) → answer 3·x.",
                 ["modular-arithmetic"] = "Random a, b (5–15) and prime m → answer (a × b) mod m.",
                 ["sum-two-numbers"] = "Random integer pairs (1–99) → code prints their sum.",
                 ["file-read-write"] = "Random lists of N integers → code files them, rereads, prints sum and max.",
