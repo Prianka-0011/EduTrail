@@ -14,8 +14,10 @@ namespace EduTrail.Infrastructure.Questions.Generators
         public GeneratedVariant Generate(IRandomSource rng)
         {
             int x = rng.Choice(Sizes);
+            // x is a power of two; round to avoid any floating-point truncation of log2.
+            int log2 = (int)Math.Round(Math.Log2(x));
             var @params = new JsonObject { ["x"] = x };
-            var correct = new JsonObject { ["result"] = x * (int)Math.Log2(x) };
+            var correct = new JsonObject { ["result"] = x * log2 };
             return new GeneratedVariant(@params, correct);
         }
     }

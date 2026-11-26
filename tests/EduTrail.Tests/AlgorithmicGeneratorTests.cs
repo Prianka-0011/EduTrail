@@ -63,13 +63,24 @@ public class AlgorithmicGeneratorTests
         Assert.Contains(weight, choices);
     }
 
-    [Fact]
-    public void MergeSort_ResultEqualsNLogN()
+    [Theory]
+    [InlineData(2, 2)]    // n*log2(n): 2*1
+    [InlineData(4, 8)]    // 4*2
+    [InlineData(8, 24)]   // 8*3
+    [InlineData(16, 64)]  // 16*4
+    [InlineData(32, 160)] // 32*5
+    public void MergeSort_ResultMatchesKnownNLogN(int n, int expected)
     {
-        var v = new MergeSortGenerator().Generate(Rng(2));
-        int x = v.Params["x"]!.GetValue<int>();
-        int result = v.CorrectAnswers["result"]!.GetValue<int>();
-        Assert.Equal(x * (int)Math.Log2(x), result);
+        // Drive the generator until it produces x == n, then assert the stored answer
+        // equals the independently-known value (not Math.Log2 compared against itself).
+        for (int seed = 0; seed < 200; seed++)
+        {
+            var v = new MergeSortGenerator().Generate(Rng(seed));
+            if (v.Params["x"]!.GetValue<int>() != n) continue;
+            Assert.Equal(expected, v.CorrectAnswers["result"]!.GetValue<int>());
+            return;
+        }
+        Assert.Fail($"Generator never produced x={n} in 200 seeds.");
     }
 
     [Fact]
