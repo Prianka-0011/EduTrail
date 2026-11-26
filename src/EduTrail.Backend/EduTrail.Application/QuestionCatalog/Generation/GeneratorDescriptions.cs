@@ -5,29 +5,31 @@ namespace EduTrail.Application.QuestionCatalog.Generation
     // A key without an entry falls back to the key itself.
     public static class GeneratorDescriptions
     {
+        // Each line reads "what randomizes → the correct answer", because a generator
+        // produces both the variant (params) and its answer together.
         public static readonly IReadOnlyDictionary<string, string> ByKey =
             new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
             {
-                ["add"] = "Double a number: given x, the answer is 2·x.",
-                ["double-a-number"] = "Double a number: given x, the answer is 2·x.",
-                ["modular-arithmetic"] = "(a × b) mod m, with small primes.",
-                ["sum-two-numbers"] = "Code: read two integers from stdin and print their sum.",
-                ["file-read-write"] = "Code: write N integers to a file, read them back, print sum and max.",
-                ["prime-number"] = "Multiple choice: pick the prime among four options.",
-                ["multiple-choice"] = "Multiple choice: pick the prime among non-primes.",
-                ["bubble-sort-sequence"] = "Order blocks: arrange the bubble-sort code lines.",
-                ["order-block"] = "Order blocks: arrange the binary-search steps.",
-                ["order-blocks"] = "Order blocks: arrange the binary-search steps.",
-                ["ordering-blocks-v2"] = "Order blocks: arrange the binary-search steps.",
-                ["merge-sort"] = "Numeric: merge-sort cost n·log₂n for a power-of-two n.",
-                ["bst-traversal"] = "BST: in-order traversal, tree height, and insertion parent.",
-                ["testbst"] = "BST: in-order traversal of a random tree.",
-                ["prim-edge-select"] = "Graph: select the MST edges using Prim's algorithm.",
-                ["prim-edge-order"] = "Graph: order the MST edges as Prim's algorithm adds them.",
-                ["prim-mst-weight"] = "Graph: total weight of the MST (multiple choice).",
-                ["unionv5"] = "Up-tree: parent array after unions with path compression.",
-                ["uptree-v5"] = "Up-tree: parent array after unions with path compression.",
-                ["uptree-path-compression"] = "Up-tree: parent array after unions with path compression.",
+                ["add"] = "Random x (1–10) → answer 2·x.",
+                ["double-a-number"] = "Random x (1–10) → answer 2·x.",
+                ["modular-arithmetic"] = "Random a, b (5–15) and prime m → answer (a × b) mod m.",
+                ["sum-two-numbers"] = "Random integer pairs (1–99) → code prints their sum.",
+                ["file-read-write"] = "Random lists of N integers → code files them, rereads, prints sum and max.",
+                ["prime-number"] = "Fixed options with 7 correct, shuffled each attempt → pick the prime.",
+                ["multiple-choice"] = "Random prime + 3 random non-prime distractors, shuffled → pick the prime.",
+                ["bubble-sort-sequence"] = "Bubble-sort code lines shuffled → reorder to the correct sequence.",
+                ["order-block"] = "Binary-search steps shuffled → reorder to the correct sequence.",
+                ["order-blocks"] = "Binary-search steps shuffled → reorder to the correct sequence.",
+                ["ordering-blocks-v2"] = "Binary-search steps shuffled → reorder to the correct sequence.",
+                ["merge-sort"] = "Random power-of-two n (2–32) → answer n·log₂n.",
+                ["bst-traversal"] = "Random 7-node BST → answers: in-order traversal, height, insertion parent.",
+                ["testbst"] = "Random 7-node BST → answer: in-order traversal.",
+                ["prim-edge-select"] = "Random weighted 5-node graph → answer: the MST edge set (Prim's).",
+                ["prim-edge-order"] = "Random weighted 5-node graph → answer: MST edges in Prim's add order.",
+                ["prim-mst-weight"] = "Random weighted 5-node graph → answer: total MST weight (multiple choice).",
+                ["unionv5"] = "Random union sequence on 6 nodes → answer: parent array after path-compressed finds.",
+                ["uptree-v5"] = "Random union sequence on 6 nodes → answer: parent array after path-compressed finds.",
+                ["uptree-path-compression"] = "Random union sequence on 6 nodes → answer: parent array after path-compressed finds.",
             };
 
         public static string For(string key) => ByKey.TryGetValue(key, out var d) ? d : key;
