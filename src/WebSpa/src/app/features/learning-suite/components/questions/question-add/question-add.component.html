@@ -42,9 +42,13 @@
         <textarea [(ngModel)]="template" rows="12" spellcheck="false"></textarea>
       </div>
       <div class="field">
-        <label>Generation logic <span class="hint">(registered generator key)</span></label>
-        <input type="text" [(ngModel)]="generatorKey" placeholder="e.g. modular-arithmetic" />
-        <small class="hint">Variants are produced by a compiled C# generator with this key. Use an existing key (e.g. a question slug); new generation logic ships with the backend.</small>
+        <label>Generation logic <span class="hint">(what produces the variants)</span></label>
+        <select [(ngModel)]="generatorKey">
+          <option value="" disabled>Select a generator…</option>
+          <option *ngFor="let g of generators" [value]="g.key">{{ g.key }} — {{ g.description }}</option>
+        </select>
+        <small class="hint" *ngIf="selectedDescription">{{ selectedDescription }}</small>
+        <small class="hint" *ngIf="!generators.length">No generators loaded — is the backend running?</small>
       </div>
     </div>
   </div>

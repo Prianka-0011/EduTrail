@@ -38,6 +38,11 @@ export class QuestionCatalogService {
     return this.http.post<{ slug: string }>(this.baseUrl, req);
   }
 
+  // Registered generators (key + description) for the Add Question dropdown.
+  getGenerators(): Observable<{ key: string; description: string }[]> {
+    return this.http.get<{ key: string; description: string }[]>(`${this.baseUrl}/generators`);
+  }
+
   deleteQuestion(slug: string): Observable<void> {
     return this.http.delete<void>(`${this.baseUrl}/${slug}`);
   }

@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -20,7 +20,7 @@ const DEFAULT_TEMPLATE = `<pl-question-panel>
   templateUrl: './question-add.component.html',
   styleUrls: ['./question-add.component.scss'],
 })
-export class QuestionAddComponent {
+export class QuestionAddComponent implements OnInit {
   activeTab: 'form' | 'preview' = 'form';
 
   title = '';
@@ -28,10 +28,22 @@ export class QuestionAddComponent {
   tags = '';
   template = DEFAULT_TEMPLATE;
   generatorKey = '';
+  generators: { key: string; description: string }[] = [];
   saving = false;
   error = '';
 
   constructor(private qs: QuestionCatalogService, private router: Router) {}
+
+  ngOnInit(): void {
+    this.qs.getGenerators().subscribe({
+      next: gens => (this.generators = gens),
+      error: () => (this.generators = []),
+    });
+  }
+
+  get selectedDescription(): string {
+    return this.generators.find(g => g.key === this.generatorKey)?.description ?? '';
+  }
 
   save(): void {
     if (!this.title.trim()) { this.error = 'Title is required.'; return; }

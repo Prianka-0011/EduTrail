@@ -22,6 +22,14 @@ namespace EduTrail.API.Controllers
             return Ok(await _mediator.Send(new GetQuestionCatalogQuery()));
         }
 
+        // Registered generators (key + description) for the Add Question dropdown.
+        [Authorize]
+        [HttpGet("generators")]
+        public async Task<ActionResult<List<GeneratorInfoDto>>> GetGenerators()
+        {
+            return Ok(await _mediator.Send(new GetGeneratorsQuery()));
+        }
+
         // Start a new attempt at a question: runs server.py and returns rendered HTML.
         [Authorize]
         [HttpPost("{slug}/instances")]
