@@ -50,6 +50,12 @@ This starts PostgreSQL on `localhost:5432` with database `EduTrailDb`
 
 Check it: `docker ps` should list `edu-trail-postgres` as `Up`.
 
+> **Docker engine stuck "starting"?** If `docker info` hangs or the container
+> won't start even though Docker Desktop is open (the engine can get wedged in a
+> half-up state), quit Docker Desktop fully (tray icon → Quit), reopen it, and
+> wait for **"Engine running"** before retrying. A reboot clears a stuck engine
+> reliably.
+
 ---
 
 ## 2. Backend API (run from the repo root)
@@ -149,6 +155,27 @@ Then browse to **https://localhost:4200**.
 
 This is the seeded **Instructor** account (can Browse, Add, and Delete questions).
 Students see the **Participants**, **Exam**, and **Practice** menu items.
+
+---
+
+## Adding a question (instructors)
+
+Sign in as the instructor and open **Questions → Add Question**:
+
+- Write the **Template** — Handlebars HTML with `{{params.x}}` placeholders and
+  `<pl-*>` inputs (e.g. `<pl-number-input answers-name="result">`).
+- Pick a **Generation logic** generator from the dropdown. Each entry shows what
+  it randomizes and how the answer is computed (e.g.
+  *"Random a, b (5–15) and prime m → answer (a × b) mod m"*). The generator sets
+  the correct answer under an `answers-name` your template must reuse (commonly
+  `result`).
+
+Variant generation is **compiled C# that ships with the backend**, so the
+dropdown lists the generators currently registered. A question that needs
+brand-new generation logic (a formula or algorithm none of the listed generators
+produce) requires a developer to add a small generator class under
+`src/EduTrail.Backend/EduTrail.Infrastructure/Questions/Generators/`; once
+deployed it appears in the dropdown automatically.
 
 ---
 
