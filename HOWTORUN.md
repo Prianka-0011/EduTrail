@@ -181,3 +181,6 @@ The **Start Exam** menu item only appears for **Student** accounts.
 - Frontend / backend / Python: press `Ctrl+C` in each terminal.
 - Database: `docker compose stop database-edu-trail` (data is kept),
   or `docker compose down` to remove the container.
+//Phython
+source .venv/bin/activate
+python -m uvicorn main:app --host 127.0.0.1 --port 8001 --reload
