@@ -22,12 +22,12 @@ namespace EduTrail.API.Controllers
             return Ok(result);
         }
 
-        [HttpPost]
-        public async Task<ActionResult<QuestionDetailDto>> Create([FromBody] CreateQuestionCommand command)
-        {
-            var result = await _mediator.Send(command);
-            return Ok(result);
-        }
+        // [HttpPost]
+        // public async Task<ActionResult<QuestionDetailDto>> Create([FromBody] CreateQuestionCommand command)
+        // {
+        //     var result = await _mediator.Send(command);
+        //     return Ok(result);
+        // }
 
         [HttpPut("{id}")]
         public async Task<ActionResult<QuestionDetailDto>> Update(Guid id, UpdateQuestionCommand command)

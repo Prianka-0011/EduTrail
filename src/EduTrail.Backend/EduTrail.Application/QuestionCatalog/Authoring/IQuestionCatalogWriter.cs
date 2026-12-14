@@ -6,7 +6,8 @@ namespace EduTrail.Application.QuestionCatalog
         string Topic,
         List<string> Tags,
         string QuestionHtml,
-        string ServerPy);
+        string ServerPy,
+        Guid? CourseOfferingId);
 
     // Writes a new question folder (info.json / question.html / server.py) to disk.
     public interface IQuestionCatalogWriter

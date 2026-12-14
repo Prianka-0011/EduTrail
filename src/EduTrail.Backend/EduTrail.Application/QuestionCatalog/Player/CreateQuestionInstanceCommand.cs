@@ -8,6 +8,7 @@ namespace EduTrail.Application.QuestionCatalog
     public class CreateQuestionInstanceCommand : IRequest<QuestionInstanceDto?>
     {
         public string Slug { get; set; } = string.Empty;
+        public Guid CourseOfferingId { get; set; }
 
         public class Handler : IRequestHandler<CreateQuestionInstanceCommand, QuestionInstanceDto?>
         {
@@ -33,12 +34,12 @@ namespace EduTrail.Application.QuestionCatalog
 
             public async Task<QuestionInstanceDto?> Handle(CreateQuestionInstanceCommand request, CancellationToken cancellationToken)
             {
-                var files = await _reader.GetQuestionFilesAsync(request.Slug);
+                var files = await _reader.GetQuestionFilesAsync(request.CourseOfferingId, request.Slug);
                 if (files is null) return null;
 
                 var generated = await _python.GenerateAsync(files.ServerPy);
 
-                var instance = _store.Save(request.Slug, generated.Params, generated.CorrectAnswers);
+                var instance = _store.Save(request.CourseOfferingId, request.Slug, generated.Params, generated.CorrectAnswers);
                 var renderedHtml = ParamSubstitution.Substitute(files.QuestionHtml, generated.Params);
 
                 // Surface the user's previous best for this question so the player can show it.

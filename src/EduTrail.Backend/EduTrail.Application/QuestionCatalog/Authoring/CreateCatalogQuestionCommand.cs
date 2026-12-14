@@ -55,7 +55,8 @@ namespace EduTrail.Application.QuestionCatalog
                     request.Topic.Trim(),
                     tags,
                     request.QuestionHtml,
-                    request.ServerPy);
+                    request.ServerPy,
+                    Guid.Empty);
 
                 var slug = await _writer.CreateQuestionAsync(draft);
                 return slug is null

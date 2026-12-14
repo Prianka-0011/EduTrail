@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 using EduTrail.Domain.Interfaces;
 namespace EduTrail.Domain.Entities
 {
@@ -7,21 +8,22 @@ namespace EduTrail.Domain.Entities
         [Key]
         public Guid Id { get; set; }
 
-        [Required, MaxLength(200)]
-        public string Title { get; set; }
-        public int OriginalValue { get; set; }
-        public decimal MaxPoints { get; set; }
+        public string Title { get; set; } = string.Empty;
 
-        [Required]
-        public Guid QuestionTypeId { get; set; }
-        public QuestionType QuestionType { get; set; }
+        public string Topic { get; set; } = string.Empty;
 
+        public string Slug { get; set; } = string.Empty;
 
-        public Guid AssessmentId { get; set; }
-        public Assessment Assessment { get; set; }
-        public ICollection<QuestionVariantTemplate> VariantTemplates { get; set; }
-        public ICollection<QuestionVariationRule> VariationRules { get; set; }
+        public List<string> Tags { get; set; } = new();
 
+        public string QuestionHtml { get; set; } = string.Empty;
+
+        public string ServerPy { get; set; } = string.Empty;
+        public int? Week { get; set; }
+        public int? Day { get; set; }
+        public Guid ?CourseOfferingId { get; set; }
+        [ForeignKey("CourseOfferingId")]
+        public CourseOffering ?CourseOffering{ get; set; }
         // Audit fields
         public DateTimeOffset? CreatedDate { get; set; }
         public Guid? CreatedById { get; set; }

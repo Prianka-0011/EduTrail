@@ -1,0 +1,31 @@
+<pl-question-panel>
+  <p>Your question text here. Use {{params.x}} for random values.</p>
+</pl-question-panel>
+<pl-number-input answers-name="result" label="Answer" atol="0"></pl-number-input>
+<pl-question-panel>
+  <h3>SQL Query Practice</h3>
+
+  <p>
+    Consider a database table named <b>Students</b>
+    containing {{params.total}} records.
+  </p>
+
+  <p>
+    Among these records, {{params.active}} students
+    have Status = 'Active'.
+  </p>
+
+  <p>What will be the result of the following SQL query?</p>
+
+  <pre>
+SELECT COUNT(*)
+FROM Students
+WHERE Status = 'Active';
+  </pre>
+</pl-question-panel>
+
+<pl-number-input
+  answers-name="result"
+  label="Number of records returned"
+  atol="0">
+</pl-number-input>

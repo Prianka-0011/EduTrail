@@ -2,6 +2,9 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.Configuration;
 using EduTrail.Application.QuestionCatalog;
+using EduTrail.Domain.Entities;
+using EduTrail.Infrastructure.Data;
+using Microsoft.EntityFrameworkCore;
 
 namespace EduTrail.Infrastructure.Services
 {
@@ -11,119 +14,201 @@ namespace EduTrail.Infrastructure.Services
     public class QuestionCatalogReader : IQuestionCatalogReader, IQuestionCatalogWriter
     {
         private readonly IConfiguration _configuration;
+        private readonly AppDbContext _context;
 
         private static readonly JsonSerializerOptions JsonOptions = new()
         {
             PropertyNameCaseInsensitive = true
         };
 
-        public QuestionCatalogReader(IConfiguration configuration)
+        public QuestionCatalogReader(IConfiguration configuration, AppDbContext context)
         {
             _configuration = configuration;
+            _context = context;
         }
 
-        public async Task<List<QuestionCatalogItemDto>> GetCatalogAsync()
+        // public async Task<List<QuestionCatalogItemDto>> GetCatalogAsync()
+        // {
+        //     var items = new List<QuestionCatalogItemDto>();
+
+        //     var questionsPath = ResolveQuestionsPath();
+        //     if (questionsPath is null) return items;
+
+        //     foreach (var dir in Directory.GetDirectories(questionsPath))
+        //     {
+        //         var infoPath = Path.Combine(dir, "info.json");
+        //         var htmlPath = Path.Combine(dir, "question.html");
+        //         var pyPath = Path.Combine(dir, "server.py");
+
+        //         if (!File.Exists(infoPath) || !File.Exists(htmlPath) || !File.Exists(pyPath))
+        //             continue;
+
+        //         InfoJson? info;
+        //         try
+        //         {
+        //             var json = await File.ReadAllTextAsync(infoPath);
+        //             info = JsonSerializer.Deserialize<InfoJson>(json, JsonOptions);
+        //         }
+        //         catch (JsonException)
+        //         {
+        //             // Skip a question whose info.json is malformed rather than failing the whole list.
+        //             continue;
+        //         }
+
+        //         if (info is null) continue;
+
+        //         items.Add(new QuestionCatalogItemDto
+        //         {
+        //             Slug = Path.GetFileName(dir),
+        //             Title = string.IsNullOrWhiteSpace(info.Title) ? Path.GetFileName(dir) : info.Title,
+        //             Topic = info.Topic ?? string.Empty,
+        //             Tags = info.Tags ?? new List<string>(),
+        //             Week = info.Week,
+        //             Day = info.Day
+        //         });
+        //     }
+
+        //     return items
+        //         .OrderBy(i => i.Title, StringComparer.OrdinalIgnoreCase)
+        //         .ToList();
+        // }
+        public async Task<List<QuestionCatalogItemDto>> GetCatalogAsync(Guid courseOfferingId)
         {
-            var items = new List<QuestionCatalogItemDto>();
-
-            var questionsPath = ResolveQuestionsPath();
-            if (questionsPath is null) return items;
-
-            foreach (var dir in Directory.GetDirectories(questionsPath))
-            {
-                var infoPath = Path.Combine(dir, "info.json");
-                var htmlPath = Path.Combine(dir, "question.html");
-                var pyPath = Path.Combine(dir, "server.py");
-
-                if (!File.Exists(infoPath) || !File.Exists(htmlPath) || !File.Exists(pyPath))
-                    continue;
-
-                InfoJson? info;
-                try
+            var items = await _context.Questions
+                .AsNoTracking()
+                .Where(q => q.CourseOfferingId == courseOfferingId)
+                .Select(q => new QuestionCatalogItemDto
                 {
-                    var json = await File.ReadAllTextAsync(infoPath);
-                    info = JsonSerializer.Deserialize<InfoJson>(json, JsonOptions);
-                }
-                catch (JsonException)
-                {
-                    // Skip a question whose info.json is malformed rather than failing the whole list.
-                    continue;
-                }
-
-                if (info is null) continue;
-
-                items.Add(new QuestionCatalogItemDto
-                {
-                    Slug = Path.GetFileName(dir),
-                    Title = string.IsNullOrWhiteSpace(info.Title) ? Path.GetFileName(dir) : info.Title,
-                    Topic = info.Topic ?? string.Empty,
-                    Tags = info.Tags ?? new List<string>(),
-                    Week = info.Week,
-                    Day = info.Day
-                });
-            }
+                    Slug = q.Slug,
+                    Title = q.Title,
+                    Topic = q.Topic,
+                    Tags = q.Tags,
+                    Week = q.Week,
+                    Day = q.Day
+                })
+                .ToListAsync();
 
             return items
                 .OrderBy(i => i.Title, StringComparer.OrdinalIgnoreCase)
                 .ToList();
         }
 
-        public async Task<QuestionFiles?> GetQuestionFilesAsync(string slug)
+        public async Task<QuestionFiles?> GetQuestionFilesAsync(
+            Guid courseOfferingId,
+            string slug)
         {
-            // Only allow simple slugs; blocks path traversal (e.g. "../secrets").
-            if (string.IsNullOrWhiteSpace(slug) || !Regex.IsMatch(slug, "^[a-z0-9-]+$"))
-                return null;
+            var scourseOfferingId = Guid.Parse("01a1a9f0-6cac-7f6b-9f29-cdc80e119491");
+                if (string.IsNullOrWhiteSpace(slug) ||
+                    !Regex.IsMatch(slug, "^[a-z0-9-]+$"))
+                    return null;
 
-            var questionsPath = ResolveQuestionsPath();
-            if (questionsPath is null) return null;
+                var question = await _context.Questions
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(q =>
+                        q.CourseOfferingId == scourseOfferingId &&
+                        q.Slug == slug);
 
-            var dir = Path.Combine(questionsPath, slug);
-            var pyPath = Path.Combine(dir, "server.py");
-            var htmlPath = Path.Combine(dir, "question.html");
+                if (question is null)
+                    return null;
 
-            if (!File.Exists(pyPath) || !File.Exists(htmlPath))
-                return null;
+                return new QuestionFiles(
+                    question.ServerPy,
+                    question.QuestionHtml);
+            }
+        // public async Task<QuestionFiles?> GetQuestionFilesAsync(string slug)
+        // {
+        //     // Only allow simple slugs; blocks path traversal (e.g. "../secrets").
+        //     if (string.IsNullOrWhiteSpace(slug) || !Regex.IsMatch(slug, "^[a-z0-9-]+$"))
+        //         return null;
 
-            var serverPy = await File.ReadAllTextAsync(pyPath);
-            var questionHtml = await File.ReadAllTextAsync(htmlPath);
-            return new QuestionFiles(serverPy, questionHtml);
-        }
+        //     var questionsPath = ResolveQuestionsPath();
+        //     if (questionsPath is null) return null;
+
+        //     var dir = Path.Combine(questionsPath, slug);
+        //     var pyPath = Path.Combine(dir, "server.py");
+        //     var htmlPath = Path.Combine(dir, "question.html");
+
+        //     if (!File.Exists(pyPath) || !File.Exists(htmlPath))
+        //         return null;
+
+        //     var serverPy = await File.ReadAllTextAsync(pyPath);
+        //     var questionHtml = await File.ReadAllTextAsync(htmlPath);
+        //     return new QuestionFiles(serverPy, questionHtml);
+        // }
 
         public async Task<string?> CreateQuestionAsync(QuestionDraft draft)
         {
-            var questionsPath = ResolveQuestionsPath();
-            if (questionsPath is null) return null;
-
-            // Derive a filesystem-safe slug from the title; slugify only yields [a-z0-9-],
-            // so the resulting path can't escape the questions directory.
             var baseSlug = Slugify(draft.Title);
-            if (string.IsNullOrEmpty(baseSlug)) baseSlug = "question";
+
+            if (string.IsNullOrEmpty(baseSlug))
+                baseSlug = "question";
 
             var slug = baseSlug;
             var counter = 2;
-            while (Directory.Exists(Path.Combine(questionsPath, slug)))
-                slug = $"{baseSlug}-{counter++}";
 
-            var dir = Path.Combine(questionsPath, slug);
-            Directory.CreateDirectory(dir);
-
-            var info = new
+            while (await _context.Questions.AnyAsync(
+                q => q.CourseOfferingId == draft.CourseOfferingId &&
+                    q.Slug == slug))
             {
-                uuid = Guid.NewGuid().ToString(),
-                title = draft.Title,
-                topic = draft.Topic,
-                tags = draft.Tags,
-                type = "v3",
-                showCorrectAnswer = true
+                slug = $"{baseSlug}-{counter++}";
+            }
+
+            var question = new Question
+            {
+                Id = Guid.NewGuid(),
+                // CourseOfferingId = draft.CourseOfferingId,
+                CourseOfferingId = Guid.Parse("01a1a9f0-6cac-7f6b-9f29-cdc80e119491"),
+                Title = draft.Title,
+                Topic = draft.Topic,
+                Slug = slug,
+                Tags = draft.Tags,
+                QuestionHtml = draft.QuestionHtml,
+                ServerPy = draft.ServerPy,
+                CreatedDate = DateTimeOffset.UtcNow
             };
 
-            var jsonOpts = new JsonSerializerOptions { WriteIndented = true };
-            await File.WriteAllTextAsync(Path.Combine(dir, "info.json"), JsonSerializer.Serialize(info, jsonOpts));
-            await File.WriteAllTextAsync(Path.Combine(dir, "question.html"), draft.QuestionHtml);
-            await File.WriteAllTextAsync(Path.Combine(dir, "server.py"), draft.ServerPy);
+            _context.Questions.Add(question);
 
-            return slug;
+            await _context.SaveChangesAsync();
+
+            return question.Slug;
         }
+
+        // public async Task<string?> CreateQuestionAsync(QuestionDraft draft)
+        // {
+        //     var questionsPath = ResolveQuestionsPath();
+        //     if (questionsPath is null) return null;
+
+        //     // Derive a filesystem-safe slug from the title; slugify only yields [a-z0-9-],
+        //     // so the resulting path can't escape the questions directory.
+        //     var baseSlug = Slugify(draft.Title);
+        //     if (string.IsNullOrEmpty(baseSlug)) baseSlug = "question";
+
+        //     var slug = baseSlug;
+        //     var counter = 2;
+        //     while (Directory.Exists(Path.Combine(questionsPath, slug)))
+        //         slug = $"{baseSlug}-{counter++}";
+
+        //     var dir = Path.Combine(questionsPath, slug);
+        //     Directory.CreateDirectory(dir);
+
+        //     var info = new
+        //     {
+        //         uuid = Guid.NewGuid().ToString(),
+        //         title = draft.Title,
+        //         topic = draft.Topic,
+        //         tags = draft.Tags,
+        //         type = "v3",
+        //         showCorrectAnswer = true
+        //     };
+
+        //     var jsonOpts = new JsonSerializerOptions { WriteIndented = true };
+        //     await File.WriteAllTextAsync(Path.Combine(dir, "info.json"), JsonSerializer.Serialize(info, jsonOpts));
+        //     await File.WriteAllTextAsync(Path.Combine(dir, "question.html"), draft.QuestionHtml);
+        //     await File.WriteAllTextAsync(Path.Combine(dir, "server.py"), draft.ServerPy);
+
+        //     return slug;
+        // }
 
         private static string Slugify(string title) =>
             Regex.Replace(title.ToLowerInvariant().Trim(), "[^a-z0-9]+", "-").Trim('-');

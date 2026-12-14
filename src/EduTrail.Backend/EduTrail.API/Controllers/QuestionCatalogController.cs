@@ -17,11 +17,18 @@ namespace EduTrail.API.Controllers
 
         [Authorize]
         [HttpGet]
-        public async Task<ActionResult<List<QuestionCatalogItemDto>>> GetCatalog()
+       public async Task<ActionResult<List<QuestionCatalogItemDto>>> GetCatalog(Guid courseOfferingId)
         {
-            return Ok(await _mediator.Send(new GetQuestionCatalogQuery()));
-        }
+        //     if (courseOfferingId == Guid.Empty)
+        //         return BadRequest("CourseOfferingId is required.");
 
+            var result = await _mediator.Send(new GetQuestionCatalogQuery
+            {
+                CourseOfferingId = Guid.Parse("01a1a9f0-6cac-7f6b-9f29-cdc80e119491")
+            });
+
+            return Ok(result);
+        }
         // Start a new attempt at a question: runs server.py and returns rendered HTML.
         [Authorize]
         [HttpPost("{slug}/instances")]
