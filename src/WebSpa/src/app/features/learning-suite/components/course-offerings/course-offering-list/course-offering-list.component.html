@@ -341,8 +341,10 @@
               <!-- ASSESSMENT -->
               <button
                 type="button"
-                class="feature-card"
-                (click)="$event.stopPropagation()"
+                class="feature-card"(click)="
+                  goToEvaluation(offering.id);
+                  $event.stopPropagation()
+                "
               >
 
                 <div class="feature-icon assessment">

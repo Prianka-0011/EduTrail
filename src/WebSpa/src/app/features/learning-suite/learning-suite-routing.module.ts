@@ -41,10 +41,10 @@ export const learningSuiteRoutes: Routes = [
     component: EnrollmentDashboardComponent,
     children: enrollmentRoutes
   },
-  {
-    path: 'questions',
-    component: QuestionBrowserComponent
-  },
+  // {
+  //   path: 'questions',
+  //   component: QuestionBrowserComponent
+  // },
   {
     path: 'questions/new',
     component: QuestionAddComponent
@@ -76,8 +76,8 @@ export const learningSuiteRoutes: Routes = [
     ]
   },
   {
-    path: 'assesments',
-    component: AssessmentListComponent
+    path: 'course-offerings/:courseOfferingId/question-list',
+    component: QuestionBrowserComponent
   },
   {
     path: 'question-types',
