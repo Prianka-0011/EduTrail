@@ -10,7 +10,7 @@ namespace EduTrail.Infrastructure.Services
     {
         private readonly ConcurrentDictionary<Guid, StoredQuestionInstance> _instances = new();
 
-        public StoredQuestionInstance Save(string slug, JsonElement @params, JsonElement correctAnswers)
+        public StoredQuestionInstance Save(Guid courseOfferingId, string slug, JsonElement @params, JsonElement correctAnswers)
         {
             var instance = new StoredQuestionInstance
             {

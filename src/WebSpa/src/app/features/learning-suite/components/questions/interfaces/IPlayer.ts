@@ -9,10 +9,21 @@ export interface QuestionInstance {
   renderedHtml: string;
   params: Record<string, unknown>;
   showCorrectAnswer: boolean;
+  bestScore?: number | null;
 }
 
 export interface SubmissionResult {
   submissionId: string;
   score: number;
   feedback: Record<string, FieldFeedback>;
+  bestScore?: number | null;
+}
+
+export interface RunCodeResult {
+  compiled: boolean;
+  compileOutput: string;
+  stdout: string;
+  stderr: string;
+  timedOut: boolean;
+  exitCode: number;
 }

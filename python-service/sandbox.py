@@ -3,6 +3,7 @@ import math
 import threading
 import numpy as np
 from pl_compat import pl_compat
+import sqlite3
 
 def _make_safe_import():
     import types
@@ -14,6 +15,7 @@ def _make_safe_import():
         'random': random,
         'math': math,
         'numpy': np,
+        "sqlite3": sqlite3,
     }
 
     def safe_import(name, globals=None, locals=None, fromlist=(), level=0):

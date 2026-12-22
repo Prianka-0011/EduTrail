@@ -71,6 +71,12 @@ export class CourseOfferingListComponent implements OnInit {
     ]);
   }
 
+  goToEvaluation(courseOfferingId: string): void {
+    this.router.navigate([
+      `/learning-suite/course-offerings/${courseOfferingId}/question-list`
+    ]);
+  }
+
   getTermClass(termType?: string | null): string {
     switch (termType?.toLowerCase()) {
       case CustomCategory.TermType.Spring.toLowerCase():

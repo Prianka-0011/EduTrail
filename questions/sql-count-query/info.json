@@ -1,0 +1,15 @@
+{
+  "uuid": "ba6db00d-5607-402f-af92-eef9e7e309ea",
+  "title": "SQL COUNT Query",
+  "topic": "Database Management",
+  "tags": [
+    "SQL",
+    "COUNT",
+    "WHERE",
+    "Aggregate Functions",
+    "Database",
+    "Query Practice"
+  ],
+  "type": "v3",
+  "showCorrectAnswer": true
+}

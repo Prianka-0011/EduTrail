@@ -9,6 +9,8 @@ namespace EduTrail.Application.QuestionCatalog
     public class StoredQuestionInstance
     {
         public Guid Id { get; set; }
+
+        public Guid CourseOfferingId { get; set; }
         public string Slug { get; set; } = string.Empty;
         public JsonElement Params { get; set; }
         public JsonElement CorrectAnswers { get; set; }
@@ -23,13 +25,15 @@ namespace EduTrail.Application.QuestionCatalog
     // Holds generated instances so a later submission can be graded against them.
     public interface IQuestionInstanceStore
     {
-        StoredQuestionInstance Save(string slug, JsonElement @params, JsonElement correctAnswers);
+        StoredQuestionInstance Save(
+            Guid courseOfferingId, string slug, JsonElement @params, JsonElement correctAnswers);
         StoredQuestionInstance? Get(Guid id);
     }
 
     // Grades a submission against the stored correct answers for a question.
+    // Async because some component types (code) execute the answer via the runner.
     public interface IQuestionGrader
     {
-        Dictionary<string, FieldFeedbackDto> Grade(string questionHtml, JsonElement submittedAnswers, JsonElement correctAnswers);
+        Task<Dictionary<string, FieldFeedbackDto>> GradeAsync(string questionHtml, JsonElement submittedAnswers, JsonElement correctAnswers);
     }
 }

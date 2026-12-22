@@ -2,6 +2,7 @@ using System.Text.Json;
 using EduTrail.Application.QuestionCatalog;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using MediatR;
 
 namespace EduTrail.API.Controllers
@@ -16,11 +17,18 @@ namespace EduTrail.API.Controllers
 
         [Authorize]
         [HttpGet]
-        public async Task<ActionResult<List<QuestionCatalogItemDto>>> GetCatalog()
+       public async Task<ActionResult<List<QuestionCatalogItemDto>>> GetCatalog(Guid courseOfferingId)
         {
-            return Ok(await _mediator.Send(new GetQuestionCatalogQuery()));
-        }
+        //     if (courseOfferingId == Guid.Empty)
+        //         return BadRequest("CourseOfferingId is required.");
 
+            var result = await _mediator.Send(new GetQuestionCatalogQuery
+            {
+                CourseOfferingId = Guid.Parse("01a1a9f0-6cac-7f6b-9f29-cdc80e119491")
+            });
+
+            return Ok(result);
+        }
         // Start a new attempt at a question: runs server.py and returns rendered HTML.
         [Authorize]
         [HttpPost("{slug}/instances")]
@@ -32,12 +40,33 @@ namespace EduTrail.API.Controllers
 
         // Grade a submitted set of answers for an instance.
         [Authorize]
+        [EnableRateLimiting("code-exec")]
         [HttpPost("instances/{id:guid}/submit")]
         public async Task<ActionResult<SubmissionResultDto>> Submit(Guid id, [FromBody] JsonElement body)
         {
             var answers = body.TryGetProperty("answers", out var a) ? a : body;
             var result = await _mediator.Send(new SubmitAnswerCommand { InstanceId = id, Answers = answers });
             return result is null ? NotFound("Instance not found.") : Ok(result);
+        }
+
+        // Compile + run a code snippet once (the Run button in the code editor).
+        [Authorize]
+        [EnableRateLimiting("code-exec")]
+        [HttpPost("run-code")]
+        public async Task<ActionResult<RunCodeResult>> RunCode([FromBody] RunCodeCommand command)
+        {
+            try
+            {
+                return Ok(await _mediator.Send(command));
+            }
+            catch (CodeRunLimitExceededException ex)
+            {
+                return StatusCode(429, ex.Message);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(502, "Code runner unavailable: " + ex.Message);
+            }
         }
 
         // Create a new file-based question (Add Question). Instructor-only; the role
@@ -62,6 +91,23 @@ namespace EduTrail.API.Controllers
             {
                 DeleteCatalogQuestionOutcome.Deleted => NoContent(),
                 DeleteCatalogQuestionOutcome.Forbidden => Forbid(),
+                _ => NotFound($"Question '{slug}' not found.")
+            };
+        }
+
+        // Assign a question to a week/day (Participants page). Instructor-only; enforced
+        // in the handler. Body: { "week": 1, "day": 2 }  (null clears the assignment).
+        [Authorize]
+        [HttpPut("{slug}/schedule")]
+        public async Task<ActionResult> SetSchedule(string slug, [FromBody] SetQuestionScheduleCommand command)
+        {
+            command.Slug = slug;
+            var outcome = await _mediator.Send(command);
+            return outcome switch
+            {
+                SetQuestionScheduleOutcome.Updated => NoContent(),
+                SetQuestionScheduleOutcome.Forbidden => Forbid(),
+                SetQuestionScheduleOutcome.Invalid => BadRequest("Week and day must be 1 or greater, or null to clear."),
                 _ => NotFound($"Question '{slug}' not found.")
             };
         }
