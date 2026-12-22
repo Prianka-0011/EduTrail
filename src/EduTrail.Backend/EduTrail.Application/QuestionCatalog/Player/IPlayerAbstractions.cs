@@ -10,6 +10,7 @@ namespace EduTrail.Application.QuestionCatalog
     {
         public Guid Id { get; set; }
 
+        public Guid QuestionId { get; set; }
         public Guid CourseOfferingId { get; set; }
         public string Slug { get; set; } = string.Empty;
         public JsonElement Params { get; set; }
@@ -26,8 +27,8 @@ namespace EduTrail.Application.QuestionCatalog
     public interface IQuestionInstanceStore
     {
         StoredQuestionInstance Save(
-            Guid courseOfferingId, string slug, JsonElement @params, JsonElement correctAnswers);
-        StoredQuestionInstance? Get(Guid id);
+             Guid QuestionId, Guid courseOfferingId, string Slug, JsonElement @params, JsonElement correctAnswers);
+        StoredQuestionInstance? Get(Guid instanceId);
     }
 
     // Grades a submission against the stored correct answers for a question.

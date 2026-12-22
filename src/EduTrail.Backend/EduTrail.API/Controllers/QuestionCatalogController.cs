@@ -17,25 +17,37 @@ namespace EduTrail.API.Controllers
 
         [Authorize]
         [HttpGet]
-       public async Task<ActionResult<List<QuestionCatalogItemDto>>> GetCatalog(Guid courseOfferingId)
+       public async Task<ActionResult<QuestionCatalogParentDto>> GetCatalog(Guid courseOfferingId)
         {
-        //     if (courseOfferingId == Guid.Empty)
-        //         return BadRequest("CourseOfferingId is required.");
+            if (courseOfferingId == Guid.Empty)
+                return BadRequest("CourseOfferingId is required.");
 
             var result = await _mediator.Send(new GetQuestionCatalogQuery
             {
-                CourseOfferingId = Guid.Parse("01a1a9f0-6cac-7f6b-9f29-cdc80e119491")
+                CourseOfferingId = courseOfferingId
             });
 
             return Ok(result);
         }
-        // Start a new attempt at a question: runs server.py and returns rendered HTML.
         [Authorize]
-        [HttpPost("{slug}/instances")]
-        public async Task<ActionResult<QuestionInstanceDto>> CreateInstance(string slug)
+        [HttpPost("{id:guid}/instances")]
+        public async Task<ActionResult<QuestionInstanceDto>> CreateInstance(
+            [FromRoute] Guid id,
+            [FromQuery] Guid courseOfferingId)
         {
-            var result = await _mediator.Send(new CreateQuestionInstanceCommand { Slug = slug });
-            return result is null ? NotFound($"Question '{slug}' not found.") : Ok(result);
+            var result = await _mediator.Send(
+                new CreateQuestionInstanceCommand
+                {
+                    Id = id,
+                    CourseOfferingId = courseOfferingId
+                });
+
+            if (result is null)
+            {
+                return NotFound($"Question '{id}' not found.");
+            }
+
+            return Ok(result);
         }
 
         // Grade a submitted set of answers for an instance.

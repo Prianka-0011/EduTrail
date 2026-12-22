@@ -1,114 +1,58 @@
-<div class="container mt-5">
-  <div class="card border-1">
-    <div class="card-body">
-      <form #questionForm="ngForm" (ngSubmit)="onSubmit(questionForm)" novalidate>
-        <div class="row g-3">
-          <div class="col-md-12">
-            <div class="floating">
-              <select name="questionTypeId" class="form-select" [(ngModel)]="question.details.questionTypeId"
-                #questionTypeId="ngModel" (focus)="isTypeFocused = true" (blur)="isTypeFocused = false"
-                [ngClass]="{ 'active': question.details.questionTypeId || isTypeFocused }" required>
-                <option *ngFor="let t of types" [value]="t.id">
-                  {{ t.name }}
-                </option>
-              </select>
-              <label>Question Type *</label>
-            </div>
-          </div>
+<div class="question-add">
+  <h2>Add Question</h2>
 
-          <div class="col-md-12">
-            <div class="floating">
-              <select name="assessmentId" class="form-select" [(ngModel)]="question.details.assessmentId"
-                #assessmentId="ngModel" (focus)="isAssessmentFocused = true" (blur)="isAssessmentFocused = false"
-                [ngClass]="{ 'active': question.details.assessmentId || isAssessmentFocused }" required>
-                <option *ngFor="let a of assesments" [value]="a.id">
-                  {{ a.name }}
-                </option>
-              </select>
-              <label>Assessment *</label>
-            </div>
-          </div>
+  <div class="tabs">
+    <button class="tab-btn" [class.active]="activeTab === 'form'" (click)="activeTab = 'form'">Form</button>
+    <button class="tab-btn" [class.active]="activeTab === 'preview'" (click)="activeTab = 'preview'">Preview</button>
+  </div>
 
-          <div class="col-md-12">
-            <div class="floating">
-              <input type="text" name="title" class="form-control" [(ngModel)]="question.details.title" #title="ngModel"
-                (focus)="isTitleFocused = true" (blur)="isTitleFocused = false"
-                [ngClass]="{ 'active': question.details.title || isTitleFocused }" required />
-              <label>Question Title *</label>
-            </div>
-            <div class="text-danger small" *ngIf="title.invalid && title.touched">
-              Question title is required
-            </div>
-          </div>
+  <div *ngIf="activeTab === 'preview'" class="preview-panel">
+    <p class="preview-note">Live preview — <code>{{ '{{' }}params.x{{ '}}' }}</code> placeholders aren't substituted until the question is saved and run.</p>
+    <div class="preview-body" [appDynamicQuestion]="questionHtml"></div>
+  </div>
 
-          <div class="col-md-12">
-            <div class="floating">
-              <select name="language" class="form-control" [(ngModel)]="question.details.language" #language="ngModel"
-                (focus)="isLanguageFocused = true" (blur)="isLanguageFocused = false"
-                [ngClass]="{ 'active': question.details.language || isLanguageFocused }" required>
-                <option value="C++">C++</option>
-                <option value="C#">C#</option>
-                <option value="Java">Java</option>
-                <option value="Python">Python</option>
-              </select>
-              <label>Language *</label>
-            </div>
-            <div class="text-danger small" *ngIf="language.invalid && language.touched">
-              Language is required
-            </div>
-          </div>
+  <div *ngIf="activeTab === 'form'" class="form-grid">
+    <div class="meta-col">
+      <div class="field">
+        <label>Title</label>
+        <input type="text" [(ngModel)]="title" placeholder="e.g. Binary Search Steps" />
+      </div>
+      <div class="field">
+        <label>Topic</label>
+        <input type="text" [(ngModel)]="topic" placeholder="e.g. Algorithms" />
+      </div>
+      <div class="field">
+        <label>Tags <span class="hint">(comma-separated)</span></label>
+        <input type="text" [(ngModel)]="tags" placeholder="e.g. sorting, python" />
+      </div>
 
-          <div class="col-md-12">
-            <div class="floating">
-              <textarea name="template" class="form-control" rows="4" [(ngModel)]="question.details.template"
-                #template="ngModel" (focus)="isTemplateFocused = true" (blur)="isTemplateFocused = false"
-                [ngClass]="{ 'active': question.details.template || isTemplateFocused }" required></textarea>
-              <label>Template *</label>
-            </div>
-            <div class="text-danger small" *ngIf="template.invalid && template.touched">
-              Question template is required
-            </div>
-          </div>
-
-          <div class="col-md-12" *ngFor="let rule of question.details.variationRules; let i = index">
-            <div class="card mb-3 p-3">
-              <div class="mb-2">
-                <label>Replacement Key</label>
-                <input type="text" class="form-control" [(ngModel)]="rule.key" name="key-{{ i }}" required />
-              </div>
-
-              <div class="mb-2">
-                <label>Options (comma separated)</label>
-                <input type="text" class="form-control" [(ngModel)]="rule.optionsStr" name="options-{{ i }}" required />
-              </div>
-
-              <div class="text-end">
-                <button type="button" class="btn btn-sm btn-danger" (click)="removeRule(i)">
-                  Remove
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <div class="col-md-12">
-            <button type="button" class="btn btn-outline-primary" (click)="addRule()">
-              + Replacement Key
-            </button>
-          </div>
-
-        </div>
-
-        <div class="mt-4 d-flex justify-content-end">
-          <button type="button" class="btn btn-secondary me-2" (click)="cancelForm()">
-            Cancel
-          </button>
-          <button type="submit" class="btn btn-primary">
-            {{ question.details.id !== '00000000-0000-0000-0000-000000000000'
-            ? 'Update Question'
-            : 'Create Question' }}
-          </button>
-        </div>
-      </form>
+      <div class="component-ref">
+        <div class="ref-title">Available input components</div>
+        <code>&lt;pl-number-input answers-name="x" atol="0"&gt;</code>
+        <code>&lt;pl-multiple-choice answers-name="x" options="{{ '{{' }}params.opts{{ '}}' }}"&gt;</code>
+        <code>&lt;pl-order-blocks answers-name="x" options="{{ '{{' }}params.opts{{ '}}' }}"&gt;</code>
+        <code>&lt;pl-graph-select answers-name="x" nodes="..." edges="..."&gt;</code>
+      </div>
     </div>
+
+    <div class="code-col">
+      <div class="field">
+        <label>question.html</label>
+        <textarea [(ngModel)]="questionHtml" rows="10" spellcheck="false"></textarea>
+      </div>
+      <div class="field">
+        <label>server.py</label>
+        <textarea [(ngModel)]="serverPy" rows="10" spellcheck="false"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <div *ngIf="activeTab === 'form' && error" class="error">{{ error }}</div>
+
+  <div *ngIf="activeTab === 'form'" class="actions">
+    <button class="submit-btn" (click)="save()" [disabled]="saving">
+      {{ saving ? 'Saving...' : 'Save Question' }}
+    </button>
+    <button class="cancel-btn" (click)="goBack()" [disabled]="saving">Cancel</button>
   </div>
 </div>

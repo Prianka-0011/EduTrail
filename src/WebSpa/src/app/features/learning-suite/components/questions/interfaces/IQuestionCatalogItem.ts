@@ -1,3 +1,9 @@
+export interface IQuestionCatalogParent{
+details: IQuestionCatalogItem,
+detailList:IQuestionCatalogItem[];
+courseOfferingName: string;
+}
+
 export interface IQuestionCatalogItem {
   slug: string;
   title: string;

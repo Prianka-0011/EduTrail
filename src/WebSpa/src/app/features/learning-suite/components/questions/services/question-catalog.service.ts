@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../../../../environments/environment';
 
-import { IQuestionCatalogItem } from '../interfaces/IQuestionCatalogItem';
+import { IQuestionCatalogItem, IQuestionCatalogParent } from '../interfaces/IQuestionCatalogItem';
 import { QuestionInstance, SubmissionResult, RunCodeResult } from '../interfaces/IPlayer';
 
 // Reads the PrairieLearn-style question catalog (folders on the backend) and
@@ -16,13 +16,33 @@ export class QuestionCatalogService {
 
   constructor(private http: HttpClient) { }
 
-  getCatalog(): Observable<IQuestionCatalogItem[]> {
-    return this.http.get<IQuestionCatalogItem[]>(this.baseUrl);
-  }
+  // getCatalog(): Observable<IQuestionCatalogItem[]> {
+  //   return this.http.get<IQuestionCatalogItem[]>(this.baseUrl);
+  // }
+  getCatalog(courseOfferingId: string): Observable<IQuestionCatalogParent> {
+  return this.http.get<IQuestionCatalogParent>(this.baseUrl, {
+    params: {
+      courseOfferingId: courseOfferingId
+    }
+  });
+}
 
-  createInstance(slug: string): Observable<QuestionInstance> {
-    return this.http.post<QuestionInstance>(`${this.baseUrl}/${slug}/instances`, {});
-  }
+  // createInstance(questionId:string, slug: string): Observable<QuestionInstance> {
+  //   return this.http.post<QuestionInstance>(`${this.baseUrl}/${slug}/instances`, {});
+  // }
+
+  createInstance(
+  questionId: string,
+  courseOfferingId: string
+): Observable<QuestionInstance> {
+  return this.http.post<QuestionInstance>(
+    `${this.baseUrl}/${questionId}/instances`,
+    null,
+    {
+      params: { courseOfferingId }
+    }
+  );
+}
 
   submitAnswer(instanceId: string, answers: Record<string, unknown>): Observable<SubmissionResult> {
     return this.http.post<SubmissionResult>(`${this.baseUrl}/instances/${instanceId}/submit`, { answers });

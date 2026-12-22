@@ -16,28 +16,29 @@ namespace EduTrail.Infrastructure.Services
             _db = db;
         }
 
-        public async Task<float?> GetBestScoreAsync(Guid userId, string slug, CancellationToken cancellationToken = default)
+        public async Task<float?> GetBestScoreAsync(Guid userId, Guid InstanceId, CancellationToken cancellationToken = default)
         {
-            if (userId == Guid.Empty || string.IsNullOrWhiteSpace(slug)) return null;
+            if (userId == Guid.Empty || InstanceId == Guid.Empty ) return null;
 
             var row = await _db.QuestionBestScores
                 .AsNoTracking()
-                .FirstOrDefaultAsync(s => s.UserId == userId && s.QuestionSlug == slug, cancellationToken);
+                .FirstOrDefaultAsync(s => s.UserId == userId && s.Id == InstanceId, cancellationToken);
 
             return row?.Score;
         }
 
-        public async Task<float> RecordBestScoreAsync(Guid userId, string slug, float score, CancellationToken cancellationToken = default)
+        public async Task<float> RecordBestScoreAsync(Guid userId, Guid InstanceId, string slug,  float score, CancellationToken cancellationToken = default)
         {
             // No signed-in user or no slug: nothing to persist; just echo the attempt score.
-            if (userId == Guid.Empty || string.IsNullOrWhiteSpace(slug)) return score;
+  
+            if (userId == Guid.Empty || InstanceId == Guid.Empty ) return score;
 
             var row = await _db.QuestionBestScores
-                .FirstOrDefaultAsync(s => s.UserId == userId && s.QuestionSlug == slug, cancellationToken);
+                .FirstOrDefaultAsync(s => s.UserId == userId && s.Id == InstanceId, cancellationToken);
 
             if (row is null)
             {
-                row = new QuestionBestScore { UserId = userId, QuestionSlug = slug, Score = score };
+                row = new QuestionBestScore { UserId = userId,  QuestionSlug = slug, Score = score };
                 _db.QuestionBestScores.Add(row);
                 await _db.SaveChangesAsync(cancellationToken);
                 return score;

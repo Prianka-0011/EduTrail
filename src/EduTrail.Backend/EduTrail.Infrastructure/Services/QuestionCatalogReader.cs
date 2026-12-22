@@ -8,9 +8,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EduTrail.Infrastructure.Services
 {
-    // Scans the questions folder at request time and builds catalog entries from each
-    // folder's info.json. A folder is only treated as a question when it has info.json,
-    // question.html and server.py, matching the reference PrairieLearn layout.
     public class QuestionCatalogReader : IQuestionCatalogReader, IQuestionCatalogWriter
     {
         private readonly IConfiguration _configuration;
@@ -27,53 +24,16 @@ namespace EduTrail.Infrastructure.Services
             _context = context;
         }
 
-        // public async Task<List<QuestionCatalogItemDto>> GetCatalogAsync()
-        // {
-        //     var items = new List<QuestionCatalogItemDto>();
-
-        //     var questionsPath = ResolveQuestionsPath();
-        //     if (questionsPath is null) return items;
-
-        //     foreach (var dir in Directory.GetDirectories(questionsPath))
-        //     {
-        //         var infoPath = Path.Combine(dir, "info.json");
-        //         var htmlPath = Path.Combine(dir, "question.html");
-        //         var pyPath = Path.Combine(dir, "server.py");
-
-        //         if (!File.Exists(infoPath) || !File.Exists(htmlPath) || !File.Exists(pyPath))
-        //             continue;
-
-        //         InfoJson? info;
-        //         try
-        //         {
-        //             var json = await File.ReadAllTextAsync(infoPath);
-        //             info = JsonSerializer.Deserialize<InfoJson>(json, JsonOptions);
-        //         }
-        //         catch (JsonException)
-        //         {
-        //             // Skip a question whose info.json is malformed rather than failing the whole list.
-        //             continue;
-        //         }
-
-        //         if (info is null) continue;
-
-        //         items.Add(new QuestionCatalogItemDto
-        //         {
-        //             Slug = Path.GetFileName(dir),
-        //             Title = string.IsNullOrWhiteSpace(info.Title) ? Path.GetFileName(dir) : info.Title,
-        //             Topic = info.Topic ?? string.Empty,
-        //             Tags = info.Tags ?? new List<string>(),
-        //             Week = info.Week,
-        //             Day = info.Day
-        //         });
-        //     }
-
-        //     return items
-        //         .OrderBy(i => i.Title, StringComparer.OrdinalIgnoreCase)
-        //         .ToList();
-        // }
-        public async Task<List<QuestionCatalogItemDto>> GetCatalogAsync(Guid courseOfferingId)
+        public async Task<QuestionCatalogParentDto> GetCatalogAsync(Guid courseOfferingId)
         {
+            var courseOffereingName = await _context.CourseOfferings.Include(c=>c.Course).Include(c=>c.Term)
+                .AsNoTracking()
+                .Where(q => q.Id == courseOfferingId).FirstOrDefaultAsync();
+            if (courseOffereingName == null)
+            {
+                throw new ArgumentNullException(nameof(courseOffereingName));
+            }
+
             var items = await _context.Questions
                 .AsNoTracking()
                 .Where(q => q.CourseOfferingId == courseOfferingId)
@@ -88,25 +48,31 @@ namespace EduTrail.Infrastructure.Services
                 })
                 .ToListAsync();
 
-            return items
-                .OrderBy(i => i.Title, StringComparer.OrdinalIgnoreCase)
+            var orderedItems = items
+                .OrderBy(i => i.Title)
                 .ToList();
+
+            return new QuestionCatalogParentDto
+            {
+                CourseOfferingName = courseOffereingName.Course.CourseName+"-"+courseOffereingName.Term.Name+"("+courseOffereingName.Term.Year+")",
+                DetailList = orderedItems
+            };
         }
 
         public async Task<QuestionFiles?> GetQuestionFilesAsync(
-            Guid courseOfferingId,
-            string slug)
+            Guid id,
+            Guid courseOfferingId)
         {
-            var scourseOfferingId = Guid.Parse("01a1a9f0-6cac-7f6b-9f29-cdc80e119491");
-                if (string.IsNullOrWhiteSpace(slug) ||
-                    !Regex.IsMatch(slug, "^[a-z0-9-]+$"))
-                    return null;
+            // var scourseOfferingId = courseOfferingId;
+            // if (string.IsNullOrWhiteSpace(slug) ||
+            //         !Regex.IsMatch(slug, "^[a-z0-9-]+$"))
+            //         return null;
 
                 var question = await _context.Questions
                     .AsNoTracking()
                     .FirstOrDefaultAsync(q =>
-                        q.CourseOfferingId == scourseOfferingId &&
-                        q.Slug == slug);
+                        q.CourseOfferingId == courseOfferingId &&
+                        q.Id == id);
 
                 if (question is null)
                     return null;
@@ -115,26 +81,6 @@ namespace EduTrail.Infrastructure.Services
                     question.ServerPy,
                     question.QuestionHtml);
             }
-        // public async Task<QuestionFiles?> GetQuestionFilesAsync(string slug)
-        // {
-        //     // Only allow simple slugs; blocks path traversal (e.g. "../secrets").
-        //     if (string.IsNullOrWhiteSpace(slug) || !Regex.IsMatch(slug, "^[a-z0-9-]+$"))
-        //         return null;
-
-        //     var questionsPath = ResolveQuestionsPath();
-        //     if (questionsPath is null) return null;
-
-        //     var dir = Path.Combine(questionsPath, slug);
-        //     var pyPath = Path.Combine(dir, "server.py");
-        //     var htmlPath = Path.Combine(dir, "question.html");
-
-        //     if (!File.Exists(pyPath) || !File.Exists(htmlPath))
-        //         return null;
-
-        //     var serverPy = await File.ReadAllTextAsync(pyPath);
-        //     var questionHtml = await File.ReadAllTextAsync(htmlPath);
-        //     return new QuestionFiles(serverPy, questionHtml);
-        // }
 
         public async Task<string?> CreateQuestionAsync(QuestionDraft draft)
         {
@@ -157,7 +103,7 @@ namespace EduTrail.Infrastructure.Services
             {
                 Id = Guid.NewGuid(),
                 // CourseOfferingId = draft.CourseOfferingId,
-                CourseOfferingId = Guid.Parse("01a1a9f0-6cac-7f6b-9f29-cdc80e119491"),
+                CourseOfferingId = Guid.Parse("019fe520-c566-70f2-a4da-8754f8711033"),
                 Title = draft.Title,
                 Topic = draft.Topic,
                 Slug = slug,

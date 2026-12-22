@@ -1,147 +1,308 @@
+
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 
-import { QuestionService } from '../services/question.service';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatIconModule } from '@angular/material/icon';
+
+import { QuestionCatalogService } from '../services/question-catalog.service';
+import { IQuestionCatalogItem, IQuestionCatalogParent } from '../interfaces/IQuestionCatalogItem';
+
+import { CommonService } from '../../../../../shared/services/common.service';
+import { CustomCategory } from '../../../../../shared/interface/customCategory';
 
 import { SideDrawerComponent } from '../../../../../shared/components/side-drawer/side-drawer.component';
-
 import { QuestionCreateOrUpdateComponent } from '../question-create-or-update/question-create-or-update.component';
-import { IQuestionDetail } from '../interfaces/IQuestionDetail';
-// import { QuestionCreateOrUpdateComponent } from '../question-create-or-update/question-create-or-update.component';
+
+type QuestionSortColumn = 'title' | 'topic';
 
 @Component({
   selector: 'app-question-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, SideDrawerComponent, QuestionCreateOrUpdateComponent],
+  imports: [
+    CommonModule,
+    FormsModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatIconModule,
+    SideDrawerComponent,
+    QuestionCreateOrUpdateComponent
+  ],
   templateUrl: './question-list.component.html',
   styleUrls: ['./question-list.component.scss']
 })
 export class QuestionListComponent implements OnInit {
-  questions: IQuestionDetail[] = [];
-  filtered: IQuestionDetail[] = [];
-  paged: IQuestionDetail[] = [];
 
-  selectedQuestionId: string | null = null;
-  drawerOpen = false;
+  questions: IQuestionCatalogItem[] = [];
+  filteredQuestions: IQuestionCatalogItem[] = [];
+  paged: IQuestionCatalogItem[] = [];
 
-  pageSizeOptions = [5, 10, 20];
-  pageSize = 10;
-  currentPage = 1;
-  totalItems = 0;
+  loading = true;
+  error = '';
 
-  sortColumn: keyof IQuestionDetail | '' = '';
-  sortDirection: 'asc' | 'desc' = 'asc';
+  isInstructor = false;
 
   searchText = '';
 
-  constructor(private questionService: QuestionService, private router: Router) {}
+  drawerOpen = false;
+  selectedQuestionId: string | null = null;
+
+  sortColumn: QuestionSortColumn = 'title';
+  sortDirection: 'asc' | 'desc' = 'asc';
+
+  pageSizeOptions = [5, 10, 25, 50];
+  pageSize = 10;
+  currentPage = 1;
+  courseOfferingName = "";
+  constructor(
+    private catalogService: QuestionCatalogService,
+    private commonService: CommonService,
+    private router: Router,
+    private route: ActivatedRoute
+  ) {}
 
   ngOnInit(): void {
-    this.getAllQuestions();
+    this.loadCurrentUser();
+    this.loadQuestions();
   }
 
-  getAllQuestions() {
-    this.questionService.getAll().subscribe({
-      next: data => {
-        this.questions = data;
-        this.applyFilter();
+  // USER
+
+  private loadCurrentUser(): void {
+    this.commonService.getCurrentLoginUser().subscribe({
+      next: user => {
+        this.isInstructor =
+          user.roles?.some(
+            role => role.id === CustomCategory.RoleType.Instructor
+          ) ?? false;
       },
-      error: err => console.error(err)
+      error: () => {
+        this.isInstructor = false;
+      }
     });
   }
 
-  openCreateDrawer() {
+  // LOAD QUESTIONS
+
+  private loadQuestions(): void {
+    this.loading = true;
+    this.error = '';
+    const courseOfferingId = this.route.snapshot.paramMap.get('courseOfferingId');
+
+    if (!courseOfferingId) {
+          this.error = 'Course offering ID is required.';
+          this.loading = false;
+          return;
+        }
+    this.catalogService.getCatalog(courseOfferingId).subscribe({
+        next: (item: IQuestionCatalogParent) => {
+          this.questions = item?.detailList ?? [];
+          this.applyFilter();
+          this.loading = false;
+          this.courseOfferingName = item.courseOfferingName
+        },
+      error: err => {
+        console.error(err);
+
+        this.error =
+          'Failed to load questions. Make sure the backend is running.';
+
+        this.loading = false;
+      }
+    });
+  }
+
+  // DRAWER
+
+  openCreateDrawer(): void {
+    if (!this.isInstructor) {
+      return;
+    }
+
     this.selectedQuestionId = null;
     this.drawerOpen = true;
-    this.router.navigate([], {
-      queryParams: { id: '00000000-0000-0000-0000-000000000000' },
-      queryParamsHandling: 'merge'
-    });
   }
 
-  openEditDrawer(questionId: string) {
-    this.selectedQuestionId = questionId;
+  openEditDrawer(
+    question: IQuestionCatalogItem,
+    event: MouseEvent
+  ): void {
+    event.stopPropagation();
+
+    if (!this.isInstructor) {
+      return;
+    }
+
+    this.selectedQuestionId = question.slug;
     this.drawerOpen = true;
-    this.router.navigate([], {
-      queryParams: { id: questionId },
-      queryParamsHandling: 'merge'
-    });
   }
 
-  closeDrawer() {
+  closeDrawer(): void {
     this.drawerOpen = false;
     this.selectedQuestionId = null;
-    this.router.navigate([], {
-      queryParams: { id: undefined },
-      queryParamsHandling: 'merge'
-    });
   }
 
-  onQuestionSaved() {
+  onQuestionSaved(): void {
     this.closeDrawer();
-    this.getAllQuestions();
+    this.loadQuestions();
   }
 
-  applyFilter() {
-    const value = this.searchText.toLowerCase().trim();
-    this.filtered = this.questions.filter(q => q.title.toLowerCase().includes(value));
-    this.totalItems = this.filtered.length;
+  // SEARCH
+
+  applyFilter(): void {
+    const search = this.searchText.trim().toLowerCase();
+
+    this.filteredQuestions = this.questions.filter(question => {
+      return (
+        question.title?.toLowerCase().includes(search) ||
+        question.topic?.toLowerCase().includes(search) ||
+        question.slug?.toLowerCase().includes(search) ||
+        question.tags?.some(tag =>
+          tag.toLowerCase().includes(search)
+        ) ||
+        question.week?.toString().includes(search) ||
+        question.day?.toString().includes(search)
+      );
+    });
+
     this.currentPage = 1;
-    this.applySort();
+    this.applySortAndPagination();
   }
 
-  applySort(column?: keyof IQuestionDetail) {
-    if (column) {
-      if (this.sortColumn === column) {
-        this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
-      } else {
-        this.sortColumn = column;
-        this.sortDirection = 'asc';
-      }
+  // SORT
+
+  applySort(column: QuestionSortColumn): void {
+    if (this.sortColumn === column) {
+      this.sortDirection =
+        this.sortDirection === 'asc' ? 'desc' : 'asc';
+    } else {
+      this.sortColumn = column;
+      this.sortDirection = 'asc';
     }
 
-    if (this.sortColumn) {
-      const key = this.sortColumn;
-      this.filtered.sort((a, b) => {
-        const valueA = String(a[key]).toLowerCase();
-        const valueB = String(b[key]).toLowerCase();
-        return this.sortDirection === 'asc'
-          ? valueA.localeCompare(valueB)
-          : valueB.localeCompare(valueA);
-      });
+    this.applySortAndPagination();
+  }
+
+  private applySortAndPagination(): void {
+    this.filteredQuestions.sort((a, b) => {
+      const valueA = (
+        this.sortColumn === 'title' ? a.title : a.topic
+      ) ?? '';
+
+      const valueB = (
+        this.sortColumn === 'title' ? b.title : b.topic
+      ) ?? '';
+
+      const result = valueA.localeCompare(
+        valueB,
+        undefined,
+        { sensitivity: 'base' }
+      );
+
+      return this.sortDirection === 'asc'
+        ? result
+        : -result;
+    });
+
+    this.updatePagedData();
+  }
+
+  // PAGINATION
+
+  private updatePagedData(): void {
+    const startIndex = (this.currentPage - 1) * this.pageSize;
+
+    this.paged = this.filteredQuestions.slice(
+      startIndex,
+      startIndex + this.pageSize
+    );
+  }
+
+  changePageSize(size: string): void {
+    this.pageSize = Number(size);
+    this.currentPage = 1;
+    this.updatePagedData();
+  }
+
+  goToPage(page: number): void {
+    if (page < 1 || page > this.totalPages) {
+      return;
     }
 
-    this.updatePage();
-  }
-
-  updatePage() {
-    const start = (this.currentPage - 1) * this.pageSize;
-    const end = start + this.pageSize;
-    this.paged = this.filtered.slice(start, end);
-  }
-
-  changePageSize(size: number) {
-    this.pageSize = size;
-    this.currentPage = 1;
-    this.updatePage();
-  }
-
-  goToPage(page: number) {
-    if (page < 1 || page > this.totalPages) return;
     this.currentPage = page;
-    this.updatePage();
+    this.updatePagedData();
   }
 
   get totalPages(): number {
-    return Math.ceil(this.totalItems / this.pageSize);
+    return Math.max(
+      1,
+      Math.ceil(this.filteredQuestions.length / this.pageSize)
+    );
   }
 
   get rangeLabel(): string {
-    if (!this.totalItems) return '0 of 0';
+    if (this.filteredQuestions.length === 0) {
+      return '0 of 0';
+    }
+
     const start = (this.currentPage - 1) * this.pageSize + 1;
-    const end = Math.min(this.currentPage * this.pageSize, this.totalItems);
-    return `${start} – ${end} of ${this.totalItems}`;
+
+    const end = Math.min(
+      this.currentPage * this.pageSize,
+      this.filteredQuestions.length
+    );
+
+    return `${start}-${end} of ${this.filteredQuestions.length}`;
+  }
+
+  // OPEN QUESTION
+
+  open(question: IQuestionCatalogItem): void {
+    this.router.navigate([question.slug], {
+      relativeTo: this.route
+    });
+  }
+
+  // DELETE QUESTION
+
+  deleteQuestion(
+    question: IQuestionCatalogItem,
+    event: MouseEvent
+  ): void {
+    event.stopPropagation();
+
+    if (!this.isInstructor) {
+      return;
+    }
+
+    const confirmed = confirm(
+      `Delete "${question.title}"? This permanently removes the question and cannot be undone.`
+    );
+
+    if (!confirmed) {
+      return;
+    }
+
+    this.catalogService.deleteQuestion(question.slug).subscribe({
+      next: () => {
+        this.questions = this.questions.filter(
+          q => q.slug !== question.slug
+        );
+
+        this.applyFilter();
+      },
+      error: err => {
+        console.error(err);
+
+        alert(
+          err?.status === 403
+            ? 'You do not have permission to delete questions.'
+            : 'Failed to delete question.'
+        );
+      }
+    });
   }
 }

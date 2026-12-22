@@ -10,13 +10,12 @@ namespace EduTrail.Infrastructure.Services
     {
         private readonly ConcurrentDictionary<Guid, StoredQuestionInstance> _instances = new();
 
-        public StoredQuestionInstance Save(Guid courseOfferingId, string slug, JsonElement @params, JsonElement correctAnswers)
+        public StoredQuestionInstance Save(Guid QuestionId, Guid courseOfferingId, string slug, JsonElement @params, JsonElement correctAnswers)
         {
             var instance = new StoredQuestionInstance
             {
                 Id = Guid.NewGuid(),
                 Slug = slug,
-                // Clone so the values stay valid after the originating JsonDocument is disposed.
                 Params = @params.Clone(),
                 CorrectAnswers = correctAnswers.Clone()
             };

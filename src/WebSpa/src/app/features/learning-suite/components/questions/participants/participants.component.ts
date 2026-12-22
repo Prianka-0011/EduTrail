@@ -1,10 +1,10 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 
 import { QuestionCatalogService } from '../services/question-catalog.service';
-import { IQuestionCatalogItem } from '../interfaces/IQuestionCatalogItem';
+import { IQuestionCatalogItem, IQuestionCatalogParent } from '../interfaces/IQuestionCatalogItem';
 import { CommonService } from '../../../../../shared/services/common.service';
 import { CustomCategory } from '../../../../../shared/interface/customCategory';
 
@@ -35,13 +35,10 @@ export class ParticipantsComponent implements OnInit {
   error = '';
   isInstructor = false;
 
-  // Per-question save state (keyed by slug) for the instructor editor.
   savingSlug: string | null = null;
   savedSlug: string | null = null;
   rowError: Record<string, string> = {};
 
-  // Which week/day groups are expanded, remembered across re-grouping so the tree
-  // doesn't collapse every time an instructor saves an assignment.
   private expandedWeeks = new Set<string>();
   private expandedDays = new Set<string>();
   private firstLoad = true;
@@ -51,7 +48,8 @@ export class ParticipantsComponent implements OnInit {
   constructor(
     private catalog: QuestionCatalogService,
     private commonService: CommonService,
-    private router: Router
+    private router: Router,
+    private route: ActivatedRoute
   ) {}
 
   ngOnInit(): void {
@@ -66,11 +64,22 @@ export class ParticipantsComponent implements OnInit {
   }
 
   private load(): void {
-    this.catalog.getCatalog().subscribe({
-      next: items => {
-        this.items = items;
-        this.weeks = this.group(items);
+      // const courseOfferingId = this.route.snapshot.queryParamMap.get('courseOfferingId');
+  const courseOfferingId = '019fe520-c566-70f2-a4da-8754f8711033';
+      if (!courseOfferingId) {
+        this.error = 'Course offering ID is required.';
         this.loading = false;
+        return;
+      }
+      
+
+
+    this.catalog.getCatalog(courseOfferingId).subscribe({
+    
+      next: (item: IQuestionCatalogParent) => {
+          this.items = item?.detailList ?? [];
+          this.weeks = this.group(item?.detailList);
+          this.loading = false;
       },
       error: err => {
         console.error(err);
@@ -149,7 +158,7 @@ export class ParticipantsComponent implements OnInit {
   }
 
   open(q: IQuestionCatalogItem): void {
-    // Tag the navigation so the player's "Back to Questions" returns here.
+    console.log(q.slug+"Hello Q")
     this.router.navigate(['/learning-suite/questions', q.slug], {
       queryParams: { from: 'participants' }
     });

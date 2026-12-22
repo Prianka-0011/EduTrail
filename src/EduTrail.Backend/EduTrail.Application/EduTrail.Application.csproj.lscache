@@ -193,6 +193,11 @@ QuestionCatalog/
   CreateCatalogQuestionCommand.cs
   DeleteCatalogQuestionCommand.cs
   IQuestionCatalogWriter.cs
+  SetQuestionScheduleCommand.cs
+ CodeExec/
+  ICodeRunConcurrencyLimiter.cs
+  ICodeRunnerClient.cs
+  RunCodeCommand.cs
  Dtos/QuestionCatalogItemDto.cs
  IReaders/IQuestionCatalogReader.cs
  Player/
@@ -200,6 +205,7 @@ QuestionCatalog/
   CreateQuestionInstanceCommand.cs
   GetCorrectAnswersQuery.cs
   IPlayerAbstractions.cs
+  IQuestionScoreStore.cs
   ParamSubstitution.cs
   SubmitAnswerCommand.cs
  Queries/GetQuestionCatalogQuery.cs

@@ -38,7 +38,7 @@ namespace EduTrail.Application.QuestionCatalog
                 var instance = _store.Get(request.InstanceId);
                 if (instance is null) return null;
 
-                var files = await _reader.GetQuestionFilesAsync(request.CourseOfferingId,instance.Slug);
+                var files = await _reader.GetQuestionFilesAsync(request.InstanceId, instance.CourseOfferingId);
                 if (files is null) return null;
 
                 var feedback = await _grader.GradeAsync(files.QuestionHtml, request.Answers, instance.CorrectAnswers);
@@ -49,7 +49,7 @@ namespace EduTrail.Application.QuestionCatalog
 
                 // Persist only the maximum score per (user, question); returns the best so far.
                 var bestScore = await _scores.RecordBestScoreAsync(
-                    _currentUser.GetUserId(), instance.Slug, overallScore, cancellationToken);
+                    _currentUser.GetUserId(), instance.Id, instance.Slug, overallScore, cancellationToken);
 
                 return new SubmissionResultDto(Guid.NewGuid(), overallScore, feedback, bestScore);
             }

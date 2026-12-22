@@ -1,12 +1,12 @@
 import { Component, OnInit, OnDestroy, ViewChildren, QueryList, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { forkJoin } from 'rxjs';
 
 import { QuestionCatalogService } from '../services/question-catalog.service';
 import { DynamicQuestionRendererDirective } from '../player/dynamic-question-renderer.directive';
 import { COMPONENT_REGISTRY_PROVIDER } from '../player/component-registry';
-import { IQuestionCatalogItem } from '../interfaces/IQuestionCatalogItem';
+import { IQuestionCatalogItem, IQuestionCatalogParent } from '../interfaces/IQuestionCatalogItem';
 
 interface ExamQuestion {
   slug: string;
@@ -41,6 +41,10 @@ export class QuestionExamComponent implements OnInit, OnDestroy {
   private qs = inject(QuestionCatalogService);
   private router = inject(Router);
 
+  constructor(
+   
+    private route: ActivatedRoute
+  ) {}
   readonly formatTime = formatTime;
 
   phase: ExamPhase = 'loading';
@@ -61,9 +65,17 @@ export class QuestionExamComponent implements OnInit, OnDestroy {
   setup(): void {
     this.loadError = false;
     this.phase = 'loading';
-    this.qs.getCatalog().subscribe({
-      next: questions => {
-        const picked = this.pickRandom(questions, EXAM_SIZE);
+      const courseOfferingId = this.route.snapshot.queryParamMap.get('courseOfferingId');
+
+  if (!courseOfferingId) {
+    // this.error = 'Course offering ID is required.';
+    // this.loading = false;
+    return;
+  }
+
+    this.qs.getCatalog(courseOfferingId).subscribe({
+      next:  (item: IQuestionCatalogParent) => {
+        const picked = this.pickRandom(item.detailList, EXAM_SIZE);
         if (picked.length === 0) { this.loadError = true; return; }
         forkJoin(picked.map(q => this.qs.createInstance(q.slug))).subscribe({
           next: instances => {

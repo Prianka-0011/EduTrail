@@ -1,17 +1,32 @@
-import { Component, EventEmitter, OnInit, Output } from '@angular/core';
-import { FormsModule, NgForm } from '@angular/forms';
+import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ActivatedRoute } from '@angular/router';
-import { QuestionService } from '../services/question.service';
-import { IDropdownItem } from '../../../../../shared/interface/iDropdownItem';
-import { IQuestion } from '../interfaces/IQuestion';
+import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
+
+import { QuestionCatalogService } from '../services/question-catalog.service';
+import { DynamicQuestionRendererDirective } from '../player/dynamic-question-renderer.directive';
+import { COMPONENT_REGISTRY_PROVIDER } from '../player/component-registry';
+
+const DEFAULT_HTML = `<pl-question-panel>
+  <p>Your question text here. Use {{params.x}} for random values.</p>
+</pl-question-panel>
+<pl-number-input answers-name="result" label="Answer" atol="0"></pl-number-input>`;
+
+const DEFAULT_PY = `import random
+
+def generate(data):
+    x = random.randint(1, 10)
+    data['params']['x'] = x
+    data['correct_answers']['result'] = x * 2  # set correct answer
+`;
 
 const EMPTY_ID = '00000000-0000-0000-0000-000000000000';
 
 @Component({
   selector: 'app-question-create-or-update',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+   imports: [CommonModule, FormsModule, DynamicQuestionRendererDirective],
+   providers: [COMPONENT_REGISTRY_PROVIDER],
   templateUrl: './question-create-or-update.component.html',
   styleUrls: ['./question-create-or-update.component.scss']
 })
@@ -20,127 +35,47 @@ export class QuestionCreateOrUpdateComponent implements OnInit {
   @Output() saved = new EventEmitter<void>();
   @Output() cancel = new EventEmitter<void>();
 
-  question: IQuestion = this.getEmptyQuestion();
+  activeTab: 'form' | 'preview' = 'form';
 
-  types: IDropdownItem[] = [];
-  assesments: IDropdownItem[] = [];
+  title = '';
+  topic = '';
+  tags = '';
+  questionHtml = DEFAULT_HTML;
+  serverPy = DEFAULT_PY;
+  saving = false;
+  error = '';
 
-  isTitleFocused = false;
-  isLanguageFocused = false;
-  isTemplateFocused = false;
-  isTypeFocused = false;
-  isAssessmentFocused = false;
-
-  constructor(
-    private questionService: QuestionService,
-    private route: ActivatedRoute
-  ) { }
-
+  constructor(private qs: QuestionCatalogService, private router: Router) {}
   ngOnInit(): void {
-    this.route.queryParams.subscribe(params => {
-      const id = params['id'];
-      if (!id) return;
-
-      this.questionService.getById(id).subscribe({
-        next: data => {
-          this.question = data;
-
-          if (!this.question.details) {
-            this.question.details = {
-              id: EMPTY_ID,
-              title: '',
-              language: '',
-              template: '',
-              questionTypeId: EMPTY_ID,
-              assessmentId: EMPTY_ID,
-              variationRules: []
-            };
-          }
-
-          this.question.details.variationRules ??= [];
-
-          this.types = data.types ?? [];
-          this.assesments = data.assesments ?? [];
-
-          this.question.details.variationRules.forEach(rule => {
-            rule.optionsStr = rule.options?.join(', ') || '';
-          });
-        }
-      });
-    });
+    throw new Error('Method not implemented.');
   }
+  @Input() questionId: string | null = null;
+  save(): void {
+    if (!this.title.trim()) { this.error = 'Title is required.'; return; }
+    if (!this.questionHtml.trim()) { this.error = 'question.html is required.'; return; }
+    if (!this.serverPy.trim()) { this.error = 'server.py is required.'; return; }
 
-  getEmptyQuestion(): IQuestion {
-    return {
-      details: {
-        id: EMPTY_ID,
-        title: '',
-        language: '',
-        template: '',
-        questionTypeId: EMPTY_ID,
-        assessmentId: EMPTY_ID,
-        variationRules: []
+    this.saving = true;
+    this.error = '';
+
+    this.qs.createQuestion({
+      title: this.title.trim(),
+      topic: this.topic.trim(),
+      tags: this.tags,
+      questionHtml: this.questionHtml,
+      serverPy: this.serverPy,
+    }).subscribe({
+      next: () => this.router.navigate(['/learning-suite/questions']),
+      error: err => {
+        this.error = err?.status === 403
+          ? 'You do not have permission to add questions.'
+          : 'Failed to save question. Make sure the backend is running.';
+        this.saving = false;
       },
-      types: [],
-      assesments: []
-    };
-  }
-
-  addRule(): void {
-    if (!this.question.details) {
-      this.question.details = {
-        id: EMPTY_ID,
-        title: '',
-        language: '',
-        template: '',
-        questionTypeId: EMPTY_ID,
-        assessmentId: EMPTY_ID,
-        variationRules: []
-      };
-    }
-
-    if (!this.question.details.variationRules) {
-      this.question.details.variationRules = [];
-    }
-
-    this.question.details.variationRules.push({
-      key: '',
-      options: [],
-      optionsStr: ''
     });
   }
 
-
-  removeRule(index: number): void {
-    if (!this.question.details.variationRules) {
-      this.question.details.variationRules = [];
-    }
-    this.question.details.variationRules.splice(index, 1);
-  }
-
-  onSubmit(form: NgForm): void {
-    if (form.invalid) return;
-    if (!this.question.details.variationRules) {
-      this.question.details.variationRules = [];
-    }
-    this.question.details.variationRules.forEach(rule => {
-      rule.options =
-        rule.optionsStr
-          ?.split(',')
-          .map(o => o.trim())
-          .filter(Boolean) || [];
-      delete (rule as any).optionsStr;
-    });
-
-    const action =
-      this.question.details.id === EMPTY_ID
-        ? this.questionService.create(this.question.details)
-        : this.questionService.update(this.question.details.id, this.question.details);
-
-    action.subscribe(() => this.saved.emit());
-  }
-
-  cancelForm(): void {
-    this.cancel.emit();
+  goBack(): void {
+    this.router.navigate(['/learning-suite/questions']);
   }
 }

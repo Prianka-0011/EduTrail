@@ -39,14 +39,17 @@ export class QuestionPlayerComponent implements OnInit {
   bestScore: number | null = null;
   // True briefly when the latest submission set a new personal best.
   newBest = false;
-
+  questionId!: string;
+  courseOfferingId!: string;
   ngOnInit(): void {
-    this.slug = this.route.snapshot.paramMap.get('slug')!;
+    
+  this.questionId = this.route.snapshot.paramMap.get('questionId')!;
+  this.courseOfferingId = this.route.snapshot.queryParamMap.get('courseOfferingId')!;
     this.loadInstance();
   }
 
   private loadInstance(): void {
-    this.qs.createInstance(this.slug).subscribe({
+    this.qs.createInstance(this.questionId,this.courseOfferingId).subscribe({
       next: instance => {
         this.instanceId = instance.instanceId;
         this.renderedHtml = instance.renderedHtml;
@@ -92,7 +95,7 @@ export class QuestionPlayerComponent implements OnInit {
     this.newBest = false;
     this.error = '';
     this.correctAnswers = null;
-    this.qs.createInstance(this.slug).subscribe({
+    this.qs.createInstance(this.questionId, this.courseOfferingId).subscribe({
       next: instance => {
         this.renderedHtml = '';
         setTimeout(() => {

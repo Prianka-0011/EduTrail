@@ -9,7 +9,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatIconModule } from '@angular/material/icon';
 
 import { QuestionCatalogService } from '../services/question-catalog.service';
-import { IQuestionCatalogItem } from '../interfaces/IQuestionCatalogItem';
+import { IQuestionCatalogItem, IQuestionCatalogParent } from '../interfaces/IQuestionCatalogItem';
 import { CommonService } from '../../../../../shared/services/common.service';
 import { CustomCategory } from '../../../../../shared/interface/customCategory';
 
@@ -76,10 +76,16 @@ export class QuestionBrowserComponent implements OnInit {
   private loadQuestions(): void {
     this.loading = true;
     this.error = '';
+  const courseOfferingId = this.route.snapshot.queryParamMap.get('courseOfferingId');
 
-    this.catalogService.getCatalog().subscribe({
-      next: items => {
-        this.questions = items ?? [];
+  if (!courseOfferingId) {
+    this.error = 'Course offering ID is required.';
+    this.loading = false;
+    return;
+  }
+    this.catalogService.getCatalog(courseOfferingId).subscribe({
+      next:  (item: IQuestionCatalogParent) => {
+        this.questions = item.detailList ?? [];
         this.applyFilter();
         this.loading = false;
       },

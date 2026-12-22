@@ -73,6 +73,12 @@ Migrations/
  20260809041047_PostDiscussionAndUserActions.Designer.cs
  20260809045917_Insert-Report.cs
  20260809045917_Insert-Report.Designer.cs
+ 20261115054124_AddQuestionBestScore.cs
+ 20261115054124_AddQuestionBestScore.Designer.cs
+ 20261214041924_add-Qusetion_Db.cs
+ 20261214041924_add-Qusetion_Db.Designer.cs
+ 20261221054123_test.cs
+ 20261221054123_test.Designer.cs
  AppDbContextModelSnapshot.cs
 obj/Debug/net10.0/
  .NETCoreApp,Version=v10.0.AssemblyAttributes.cs
@@ -97,10 +103,13 @@ Repositories/
  UserCourseOfferingRepository.cs
  UserRepository.cs
 Services/
+ CodeRunConcurrencyLimiter.cs
+ CodeRunnerClient.cs
  InMemoryQuestionInstanceStore.cs
  PythonQuestionClient.cs
  QuestionCatalogReader.cs
  QuestionGradingEngine.cs
+ QuestionScoreStore.cs
 Class1.cs
 DependencyInjection.cs
 

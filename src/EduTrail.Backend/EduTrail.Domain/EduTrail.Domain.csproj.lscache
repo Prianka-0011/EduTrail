@@ -90,6 +90,7 @@ Entities/
  PostUserAction.cs
  Question.cs
  QuestionAttempt.cs
+ QuestionBestScore.cs
  QuestionLine.cs
  QuestionType.cs
  QuestionVariantTemplate.cs

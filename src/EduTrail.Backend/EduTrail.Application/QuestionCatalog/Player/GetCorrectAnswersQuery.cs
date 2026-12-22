@@ -91,8 +91,8 @@ namespace EduTrail.Application.QuestionCatalog
                     return null;
 
                 var files = await _reader.GetQuestionFilesAsync(
-                    instance.CourseOfferingId,
-                    instance.Slug);
+                    instance.Id,
+                    instance.CourseOfferingId);
 
                 if (files is null)
                     return null;

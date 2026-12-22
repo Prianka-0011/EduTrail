@@ -19,6 +19,7 @@ import { EnrollmentDashboardComponent } from "./components/dashboard/enrollment-
 import { enrollmentRoutes } from "./components/dashboard/enrollment-dashboard/enrollment-dashboard-routing.module";
 import { LearningSuiteComponent } from "./learning-suite.component";
 import { DashboardComponent } from "./components/dashboard/dashboard.component";
+import { QuestionListComponent } from "./components/questions/question-list/question-list.component";
 
 
 export const learningSuiteRoutes: Routes = [
@@ -58,7 +59,7 @@ export const learningSuiteRoutes: Routes = [
     component: ParticipantsComponent
   },
   {
-    path: 'questions/:slug',
+    path: 'questions/:questionId',
     component: QuestionPlayerComponent
   },
   {
@@ -77,7 +78,7 @@ export const learningSuiteRoutes: Routes = [
   },
   {
     path: 'course-offerings/:courseOfferingId/question-list',
-    component: QuestionBrowserComponent
+    component: QuestionListComponent
   },
   {
     path: 'question-types',

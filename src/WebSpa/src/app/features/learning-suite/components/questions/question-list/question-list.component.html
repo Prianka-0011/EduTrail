@@ -1,105 +1,416 @@
-<div class="table-container">
-    <div class="row justify-content-start">
-        <div class="col-md-6 col-12 d-flex align-items-center gap-1">
-            <h2 class="mb-0">Questions</h2>
-            <button class="icon-btn" (click)="openCreateDrawer()">
-                <i class="bi bi-plus-lg me-1"></i>
-            </button>
-        </div>
-    </div>
 
-    <div class="row justify-content-end">
-        <div class="col-md-4 col-10 mb-4">
-            <div class="search-input-wrapper">
-                <input type="text" class="form-control" placeholder="Search questions..."
-                    [(ngModel)]="searchText" (input)="applyFilter()" />
-                <i class="bi bi-search search-icon"></i>
-            </div>
-        </div>
-    </div>
+<div class="list-page">
 
-    <div class="table-responsive">
-        <table class="table custom-table">
-            <thead>
-                <tr>
-                    <th (click)="applySort('title')" role="button">
-                        Title
-                        <i class="bi ms-1" [ngClass]="{
-                 'bi-caret-up-fill': sortColumn === 'title' && sortDirection === 'asc',
-                 'bi-caret-down-fill': sortColumn === 'title' && sortDirection === 'desc'
-               }"></i>
-                    </th>
-                    <th (click)="applySort('language')" role="button">
-                        Language
-                        <i class="bi ms-1" [ngClass]="{
-                 'bi-caret-up-fill': sortColumn === 'language' && sortDirection === 'asc',
-                 'bi-caret-down-fill': sortColumn === 'language' && sortDirection === 'desc'
-               }"></i>
-                    </th>
-                    <th>Action</th>
-                </tr>
-            </thead>
+  <div class="list-card">
 
-            <tbody>
-                <tr *ngFor="let question of paged">
-                    <td>{{ question.title }}</td>
-                    <td>{{ question.language }}</td>
-                    <td>
-                        <button class="edit-icon-btn" (click)="openEditDrawer(question.id)">
-                            <i class="bi bi-pencil-square"></i>
-                        </button>
-                    </td>
-                </tr>
+    <!-- TOOLBAR -->
+    <div class="list-toolbar">
 
-                <tr *ngIf="paged.length === 0">
-                    <td colspan="3" class="text-center py-4 text-muted">
-                        No records found
-                    </td>
-                </tr>
-            </tbody>
-        </table>
-    </div>
+      <div class="list-toolbar-left">
 
-    <div class="custom-paginator d-flex align-items-center mt-4">
-        <div class="d-flex align-items-center gap-2">
-            <span class="page-size-label">Items per page:</span>
-            <select class="form-select page-size-select" [value]="pageSize"
-                (change)="changePageSize($any($event.target).value)">
-                <option *ngFor="let size of pageSizeOptions" [value]="size">{{ size }}</option>
-            </select>
+        <div class="list-heading">
+        <h2>{{ courseOfferingName ? courseOfferingName + ' - Questions' : 'Questions' }}</h2>
+
+          <span>
+            Browse and manage your questions
+          </span>
         </div>
 
-        <span class="range-label ms-auto">{{ rangeLabel }}</span>
+      </div>
 
-        <div class="d-flex gap-2 ms-3">
-            <button class="btn icon-btn" (click)="goToPage(1)">
-                <i class="bi bi-chevron-double-left"></i>
+      <div class="toolbar-right">
+
+        <!-- SEARCH -->
+        <mat-form-field
+          appearance="outline"
+          class="search-field"
+          subscriptSizing="dynamic">
+
+          <mat-icon matPrefix>
+            search
+          </mat-icon>
+
+          <input
+            matInput
+            type="text"
+            placeholder="Search questions..."
+            [(ngModel)]="searchText"
+            (input)="applyFilter()"
+          />
+
+        </mat-form-field>
+
+        <button
+        *ngIf="isInstructor"
+            mat-flat-button
+            class="add-btn"
+            (click)="openCreateDrawer()"
+            >
+
+            <mat-icon>
+                add
+            </mat-icon>
+
+            Add Question
+
             </button>
-            <button class="btn icon-btn" (click)="goToPage(currentPage - 1)">
-                <i class="bi bi-chevron-left"></i>
-            </button>
-            <button class="btn icon-btn" (click)="goToPage(currentPage + 1)">
-                <i class="bi bi-chevron-right"></i>
-            </button>
-            <button class="btn icon-btn" (click)="goToPage(totalPages)">
-                <i class="bi bi-chevron-double-right"></i>
-            </button>
-        </div>
+      </div>
+
     </div>
+
+    <!-- TABLE -->
+    <div class="list-table-wrapper">
+
+      <table class="list-table">
+
+        <thead>
+          <tr>
+
+            <th>
+              <button
+                type="button"
+                class="list-column-heading"
+                (click)="applySort('title')">
+
+                <span>Title</span>
+
+                <i
+                  class="bi"
+                  [ngClass]="{
+                    'bi-caret-up-fill':
+                      sortColumn === 'title' &&
+                      sortDirection === 'asc',
+                    'bi-caret-down-fill':
+                      sortColumn === 'title' &&
+                      sortDirection === 'desc',
+                    'bi-unfold-more':
+                      sortColumn !== 'title'
+                  }">
+                </i>
+
+              </button>
+            </th>
+
+            <th>
+              <button
+                type="button"
+                class="list-column-heading"
+                (click)="applySort('topic')">
+
+                <span>Topic</span>
+
+                <i
+                  class="bi"
+                  [ngClass]="{
+                    'bi-caret-up-fill':
+                      sortColumn === 'topic' &&
+                      sortDirection === 'asc',
+                    'bi-caret-down-fill':
+                      sortColumn === 'topic' &&
+                      sortDirection === 'desc',
+                    'bi-unfold-more':
+                      sortColumn !== 'topic'
+                  }">
+                </i>
+
+              </button>
+            </th>
+
+            <th>Tags</th>
+            <th>Week</th>
+            <th>Day</th>
+
+            <th
+              *ngIf="isInstructor"
+              class="list-action-column">
+              Action
+            </th>
+
+          </tr>
+        </thead>
+
+        <tbody>
+
+          <!-- LOADING -->
+          <tr *ngIf="loading">
+            <td
+              [attr.colspan]="isInstructor ? 6 : 5"
+              class="list-empty">
+
+              <div class="spinner-border" role="status">
+                <span class="visually-hidden">Loading...</span>
+              </div>
+
+              <strong>Loading questions...</strong>
+
+            </td>
+          </tr>
+
+          <!-- ERROR -->
+          <tr *ngIf="!loading && error">
+            <td
+              [attr.colspan]="isInstructor ? 6 : 5"
+              class="list-empty">
+
+              <i class="bi bi-exclamation-circle list-empty-icon"></i>
+
+              <strong>Failed to load questions</strong>
+
+              <span>{{ error }}</span>
+
+            </td>
+          </tr>
+
+          <!-- QUESTION ROWS -->
+          <tr
+            *ngFor="let question of paged"
+            class="list-row question-row"
+            (click)="open(question)">
+
+            <!-- TITLE -->
+            <td>
+              <div class="list-item-cell">
+
+                <div class="list-item-avatar">
+                  <i class="bi bi-code-square"></i>
+                </div>
+
+                <div class="list-item-details">
+
+                  <span class="list-item-name">
+                    {{ question.title }}
+                  </span>
+
+                  <span class="list-item-subtitle">
+                    {{ question.slug }}
+                  </span>
+
+                </div>
+
+              </div>
+            </td>
+
+            <!-- TOPIC -->
+            <td>
+              <span class="list-code">
+                {{ question.topic || '-' }}
+              </span>
+            </td>
+
+            <!-- TAGS -->
+            <td>
+              <div class="question-tags">
+
+                <span
+                  *ngFor="let tag of question.tags"
+                  class="question-tag">
+                  {{ tag }}
+                </span>
+
+                <span
+                  *ngIf="!question.tags?.length"
+                  class="text-muted">
+                  -
+                </span>
+
+              </div>
+            </td>
+
+            <!-- WEEK -->
+            <td>
+              <span class="question-meta">
+                {{ question.week ?? '-' }}
+              </span>
+            </td>
+
+            <!-- DAY -->
+            <td>
+              <span class="question-meta">
+                {{ question.day ?? '-' }}
+              </span>
+            </td>
+
+            <!-- ACTION -->
+            <td
+              *ngIf="isInstructor"
+              class="list-action-column">
+
+              <div class="d-flex align-items-center gap-2">
+
+                <button
+                  type="button"
+                  class="list-action"
+                  title="Edit question"
+                  aria-label="Edit question"
+                  (click)="openEditDrawer(question, $event)">
+
+                  <i class="bi bi-pencil-square"></i>
+
+                </button>
+
+                <button
+                  type="button"
+                  class="list-action delete-action"
+                  title="Delete question"
+                  aria-label="Delete question"
+                  (click)="deleteQuestion(question, $event)">
+
+                  <i class="bi bi-trash"></i>
+
+                </button>
+
+              </div>
+
+            </td>
+
+          </tr>
+
+          <!-- EMPTY -->
+          <tr *ngIf="!loading && !error && paged.length === 0">
+
+            <td
+              [attr.colspan]="isInstructor ? 6 : 5"
+              class="list-empty">
+
+              <i class="bi bi-search list-empty-icon"></i>
+
+              <strong>No questions found</strong>
+
+              <span>Try adjusting your search criteria</span>
+
+            </td>
+
+          </tr>
+
+        </tbody>
+
+      </table>
+
+    </div>
+
+    <!-- FOOTER -->
+    <div
+      class="list-footer"
+      *ngIf="!loading && !error">
+
+      <div class="list-rows-per-page">
+
+        <span>Items per page</span>
+
+        <select
+          class="list-page-size"
+          [value]="pageSize"
+          (change)="changePageSize($any($event.target).value)">
+
+          <option
+            *ngFor="let size of pageSizeOptions"
+            [value]="size">
+            {{ size }}
+          </option>
+
+        </select>
+
+      </div>
+
+      <span class="list-range">
+        {{ rangeLabel }}
+      </span>
+
+      <div class="list-pagination">
+
+        <button
+          type="button"
+          class="list-pagination-icon"
+          [disabled]="currentPage === 1"
+          (click)="goToPage(1)"
+          title="First page">
+
+          <i class="bi bi-chevron-double-left"></i>
+
+        </button>
+
+        <button
+          type="button"
+          class="list-pagination-icon"
+          [disabled]="currentPage === 1"
+          (click)="goToPage(currentPage - 1)"
+          title="Previous page">
+
+          <i class="bi bi-chevron-left"></i>
+
+        </button>
+
+        <span class="list-page-number">
+          {{ currentPage }}
+        </span>
+
+        <button
+          type="button"
+          class="list-pagination-icon"
+          [disabled]="currentPage === totalPages"
+          (click)="goToPage(currentPage + 1)"
+          title="Next page">
+
+          <i class="bi bi-chevron-right"></i>
+
+        </button>
+
+        <button
+          type="button"
+          class="list-pagination-icon"
+          [disabled]="currentPage === totalPages"
+          (click)="goToPage(totalPages)"
+          title="Last page">
+
+          <i class="bi bi-chevron-double-right"></i>
+
+        </button>
+
+      </div>
+
+    </div>
+
+  </div>
+
 </div>
 
-<app-side-drawer [opened]="drawerOpen" width="950px" (closed)="closeDrawer()" [headerTemplate]="drawerHeader">
-    <ng-container *ngIf="drawerOpen">
-        <app-question-create-or-update 
-            (saved)="onQuestionSaved()" 
-            (cancel)="closeDrawer()">
-        </app-question-create-or-update>
-    </ng-container>
+
+<!-- QUESTION DRAWER -->
+<app-side-drawer
+  [opened]="drawerOpen"
+  width="950px"
+  (closed)="closeDrawer()"
+  [headerTemplate]="drawerHeader">
+
+  <ng-container *ngIf="drawerOpen">
+
+    <app-question-create-or-update
+      [questionId]="selectedQuestionId"
+      (saved)="onQuestionSaved()"
+      (cancel)="closeDrawer()">
+    </app-question-create-or-update>
+
+  </ng-container>
+
 </app-side-drawer>
 
+
+<!-- DRAWER HEADER -->
 <ng-template #drawerHeader>
-    <div class="d-flex align-items-center gap-2">
-        <i class="bi" [ngClass]="selectedQuestionId ? 'bi bi-question-square' : 'bi bi-plus-square'"></i>
-        <span>{{ selectedQuestionId ? 'Edit Question' : 'Create New Question' }}</span>
-    </div>
+
+  <div class="d-flex align-items-center gap-2">
+
+    <i
+      class="bi"
+      [ngClass]="selectedQuestionId
+        ? 'bi-question-square'
+        : 'bi-plus-square'">
+    </i>
+
+    <span>
+      {{ selectedQuestionId ? 'Edit Question' : 'Create New Question' }}
+    </span>
+
+  </div>
+
 </ng-template>
