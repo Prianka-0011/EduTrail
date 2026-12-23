@@ -38,7 +38,6 @@ export class ParticipantsComponent implements OnInit {
   savingSlug: string | null = null;
   savedSlug: string | null = null;
   rowError: Record<string, string> = {};
-
   private expandedWeeks = new Set<string>();
   private expandedDays = new Set<string>();
   private firstLoad = true;
@@ -63,16 +62,15 @@ export class ParticipantsComponent implements OnInit {
     this.load();
   }
 
+
   private load(): void {
       // const courseOfferingId = this.route.snapshot.queryParamMap.get('courseOfferingId');
-  const courseOfferingId = '019fe520-c566-70f2-a4da-8754f8711033';
+  const courseOfferingId = '01a1a9f0-6cac-7f6b-9f29-cdc80e119491';
       if (!courseOfferingId) {
         this.error = 'Course offering ID is required.';
         this.loading = false;
         return;
       }
-      
-
 
     this.catalog.getCatalog(courseOfferingId).subscribe({
     
@@ -80,6 +78,7 @@ export class ParticipantsComponent implements OnInit {
           this.items = item?.detailList ?? [];
           this.weeks = this.group(item?.detailList);
           this.loading = false;
+          console.log('fgf:', JSON.stringify(item?.detailList, null, 2));
       },
       error: err => {
         console.error(err);
@@ -182,12 +181,11 @@ export class ParticipantsComponent implements OnInit {
     this.savingSlug = q.slug;
     this.savedSlug = null;
     delete this.rowError[q.slug];
-
-    this.catalog.setSchedule(q.slug, week, day).subscribe({
+    console.log(q.questionId+"this question")
+    this.catalog.setSchedule(q.questionId, q.courseOfferingId, week, day).subscribe({
       next: () => {
         this.savingSlug = null;
         this.savedSlug = q.slug;
-        // Reflect the cleaned values, keep the stored item in sync, then re-group.
         q.week = week;
         q.day = day;
         const stored = this.items.find(i => i.slug === q.slug);

@@ -5,6 +5,8 @@ courseOfferingName: string;
 }
 
 export interface IQuestionCatalogItem {
+  questionId:string;
+  courseOfferingId: string;
   slug: string;
   title: string;
   topic: string;

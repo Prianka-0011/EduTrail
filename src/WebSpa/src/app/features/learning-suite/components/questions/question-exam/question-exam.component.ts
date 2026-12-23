@@ -77,11 +77,13 @@ export class QuestionExamComponent implements OnInit, OnDestroy {
       next:  (item: IQuestionCatalogParent) => {
         const picked = this.pickRandom(item.detailList, EXAM_SIZE);
         if (picked.length === 0) { this.loadError = true; return; }
-        forkJoin(picked.map(q => this.qs.createInstance(q.slug))).subscribe({
+        forkJoin(picked.map(q => this.qs.createInstance(q.questionId, q.courseOfferingId))).subscribe({
           next: instances => {
             this.examQuestions = picked.map((q, i) => ({
               slug: q.slug,
               title: q.title,
+              questionId: q.questionId,
+              courseOfferingId: q.courseOfferingId,
               instanceId: instances[i].instanceId,
               renderedHtml: instances[i].renderedHtml,
             }));

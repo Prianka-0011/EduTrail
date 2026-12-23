@@ -22,6 +22,6 @@ namespace EduTrail.Application.QuestionCatalog
         // Sets (or clears, when null) the week/day scheduling fields in a question's
         // info.json, preserving every other field. Returns true if written, false if
         // the slug is invalid or the question doesn't exist.
-        Task<bool> SetScheduleAsync(string slug, int? week, int? day);
+        Task<bool> SetScheduleAsync(Guid questionId, Guid courseOfferingId,  int? week, int? day);
     }
 }

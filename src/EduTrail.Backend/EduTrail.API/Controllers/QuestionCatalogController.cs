@@ -110,17 +110,28 @@ namespace EduTrail.API.Controllers
         // Assign a question to a week/day (Participants page). Instructor-only; enforced
         // in the handler. Body: { "week": 1, "day": 2 }  (null clears the assignment).
         [Authorize]
-        [HttpPut("{slug}/schedule")]
-        public async Task<ActionResult> SetSchedule(string slug, [FromBody] SetQuestionScheduleCommand command)
+        [HttpPut("{id:guid}/schedule")]
+        public async Task<ActionResult> SetSchedule(
+            [FromRoute] Guid id,
+            [FromQuery] Guid courseOfferingId,
+            [FromQuery] int? week,
+            [FromQuery] int? day,
+            [FromBody] SetQuestionScheduleCommand command)
         {
-            command.Slug = slug;
+            command.QuestionId = id;
+            command.CourseOfferingId = courseOfferingId;
+            command.Week = week;
+            command.Day = day;
+
             var outcome = await _mediator.Send(command);
+
             return outcome switch
             {
                 SetQuestionScheduleOutcome.Updated => NoContent(),
                 SetQuestionScheduleOutcome.Forbidden => Forbid(),
-                SetQuestionScheduleOutcome.Invalid => BadRequest("Week and day must be 1 or greater, or null to clear."),
-                _ => NotFound($"Question '{slug}' not found.")
+                SetQuestionScheduleOutcome.Invalid =>
+                    BadRequest("Week and day must be 1 or greater, or null to clear."),
+                _ => NotFound("Question not found.")
             };
         }
 

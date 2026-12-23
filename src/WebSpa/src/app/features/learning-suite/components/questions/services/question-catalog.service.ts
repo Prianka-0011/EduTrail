@@ -63,10 +63,21 @@ export class QuestionCatalogService {
   }
 
   // Assign a question to a week/day (instructor-only). null clears the assignment.
-  setSchedule(slug: string, week: number | null, day: number | null): Observable<void> {
-    return this.http.put<void>(`${this.baseUrl}/${slug}/schedule`, { week, day });
-  }
+  // setSchedule(slug: string, week: number | null, day: number | null): Observable<void> {
+  //   return this.http.put<void>(`${this.baseUrl}/${slug}/schedule`, { week, day });
+  // }
 
+    setSchedule(
+    questionId: string,
+    courseOfferingId: string,
+    week: number | null,
+    day: number | null
+  ): Observable<void> {
+    return this.http.put<void>(
+      `${this.baseUrl}/${questionId}/schedule?courseOfferingId=${courseOfferingId}`,
+      { week, day }
+    );
+  }
   runCode(language: string, code: string, stdin: string): Observable<RunCodeResult> {
     return this.http.post<RunCodeResult>(`${this.baseUrl}/run-code`, { language, code, stdin });
   }
