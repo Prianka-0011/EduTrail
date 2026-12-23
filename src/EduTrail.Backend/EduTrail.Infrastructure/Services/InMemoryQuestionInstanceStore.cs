@@ -16,6 +16,7 @@ namespace EduTrail.Infrastructure.Services
             {
                 Id = Guid.NewGuid(),
                 Slug = slug,
+                QuestionId = QuestionId,
                 Params = @params.Clone(),
                 CorrectAnswers = correctAnswers.Clone()
             };

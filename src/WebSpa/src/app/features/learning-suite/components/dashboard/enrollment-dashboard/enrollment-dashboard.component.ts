@@ -229,6 +229,23 @@ export class EnrollmentDashboardComponent implements OnInit {
             rolesPermission: [CustomCategory.RoleType.Instructor, CustomCategory.RoleType.TA, CustomCategory.RoleType.Student]
           },
         ]
+      },
+      {
+        label: 'Assessment Hub',
+        children: [
+          {
+            label: 'Questions',
+            icon: 'bi-gear',
+            route: 'questions-by-course',
+            rolesPermission: [CustomCategory.RoleType.Instructor, CustomCategory.RoleType.TA, CustomCategory.RoleType.Student]
+          },
+          // {
+          //   label: 'Posts',
+          //   icon: 'bi-gear',
+          //   route: 'post-list',
+          //   rolesPermission: [CustomCategory.RoleType.Instructor, CustomCategory.RoleType.TA, CustomCategory.RoleType.Student]
+          // },
+        ]
       }
     ];
 

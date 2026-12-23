@@ -44,9 +44,17 @@ export class QuestionCatalogService {
   );
 }
 
-  submitAnswer(instanceId: string, answers: Record<string, unknown>): Observable<SubmissionResult> {
-    return this.http.post<SubmissionResult>(`${this.baseUrl}/instances/${instanceId}/submit`, { answers });
-  }
+  submitAnswer(
+  questionId: string,
+  instanceId: string,
+  courseOfferingId: string,
+  answers: Record<string, unknown>
+): Observable<SubmissionResult> {
+  return this.http.post<SubmissionResult>(
+    `${this.baseUrl}/questions/${questionId}/instances/${instanceId}/submit?courseOfferingId=${courseOfferingId}`,
+    { answers }
+  );
+}
 
   getCorrectAnswers(instanceId: string): Observable<Record<string, unknown>> {
     return this.http.get<Record<string, unknown>>(`${this.baseUrl}/instances/${instanceId}/correct`);
@@ -73,6 +81,7 @@ export class QuestionCatalogService {
     week: number | null,
     day: number | null
   ): Observable<void> {
+    console.log("Day or Week", week,day);
     return this.http.put<void>(
       `${this.baseUrl}/${questionId}/schedule?courseOfferingId=${courseOfferingId}`,
       { week, day }

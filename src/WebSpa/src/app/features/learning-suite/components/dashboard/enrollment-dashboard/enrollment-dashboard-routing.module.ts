@@ -8,6 +8,8 @@ import { CurrentUserHelpRequestListComponent } from "./components/current-user-h
 import { HelpRequestDashboardComponent } from "./components/help-request-dashboard/help-request-dashboard.component";
 import { ManageFoldersComponent } from "./components/piazza/manage-folders/manage-folders.component";
 import { PostsListComponent } from "./components/piazza/posts-list/posts-list.component";
+import { QuestionListByWeekDayComponent } from "./components/assessment-hub/question-list-by-week-day/question-list-by-week-day.component";
+import { QuestionPlayerComponent } from "../../questions/question-player/question-player.component";
 
 
 export const enrollmentRoutes: Routes = [
@@ -49,6 +51,14 @@ export const enrollmentRoutes: Routes = [
   {
     path: 'post-list',
     component: PostsListComponent
-  }
+  },
+  {
+    path: 'questions-by-course',
+    component: QuestionListByWeekDayComponent,
+  },
+  {
+    path: 'questions-detail/:questionId',
+    component: QuestionPlayerComponent
+  },
   
 ];

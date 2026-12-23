@@ -50,18 +50,31 @@ namespace EduTrail.API.Controllers
             return Ok(result);
         }
 
-        // Grade a submitted set of answers for an instance.
+        
         [Authorize]
         [EnableRateLimiting("code-exec")]
-        [HttpPost("instances/{id:guid}/submit")]
-        public async Task<ActionResult<SubmissionResultDto>> Submit(Guid id, [FromBody] JsonElement body)
+        [HttpPost("questions/{questionId:guid}/instances/{instanceId:guid}/submit")]
+        public async Task<ActionResult<SubmissionResultDto>> Submit(
+            Guid questionId,
+            Guid instanceId,
+            [FromQuery] Guid courseOfferingId,
+            [FromBody] JsonElement body)
         {
             var answers = body.TryGetProperty("answers", out var a) ? a : body;
-            var result = await _mediator.Send(new SubmitAnswerCommand { InstanceId = id, Answers = answers });
-            return result is null ? NotFound("Instance not found.") : Ok(result);
-        }
 
-        // Compile + run a code snippet once (the Run button in the code editor).
+            var result = await _mediator.Send(new SubmitAnswerCommand
+            {
+                QuestionId = questionId,
+                InstanceId = instanceId,
+                CourseOfferingId = courseOfferingId,
+                Answers = answers
+            });
+
+            return result is null
+                ? NotFound("Question instance not found.")
+                : Ok(result);
+        }                             
+
         [Authorize]
         [EnableRateLimiting("code-exec")]
         [HttpPost("run-code")]
@@ -107,21 +120,17 @@ namespace EduTrail.API.Controllers
             };
         }
 
-        // Assign a question to a week/day (Participants page). Instructor-only; enforced
-        // in the handler. Body: { "week": 1, "day": 2 }  (null clears the assignment).
         [Authorize]
         [HttpPut("{id:guid}/schedule")]
         public async Task<ActionResult> SetSchedule(
             [FromRoute] Guid id,
             [FromQuery] Guid courseOfferingId,
-            [FromQuery] int? week,
-            [FromQuery] int? day,
+           
             [FromBody] SetQuestionScheduleCommand command)
         {
             command.QuestionId = id;
             command.CourseOfferingId = courseOfferingId;
-            command.Week = week;
-            command.Day = day;
+            
 
             var outcome = await _mediator.Send(command);
 

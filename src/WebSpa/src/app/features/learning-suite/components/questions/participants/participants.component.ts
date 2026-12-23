@@ -65,7 +65,7 @@ export class ParticipantsComponent implements OnInit {
 
   private load(): void {
       // const courseOfferingId = this.route.snapshot.queryParamMap.get('courseOfferingId');
-  const courseOfferingId = '01a1a9f0-6cac-7f6b-9f29-cdc80e119491';
+  const courseOfferingId = '019fe520-c566-70f2-a4da-8754f8711033';
       if (!courseOfferingId) {
         this.error = 'Course offering ID is required.';
         this.loading = false;
@@ -181,7 +181,7 @@ export class ParticipantsComponent implements OnInit {
     this.savingSlug = q.slug;
     this.savedSlug = null;
     delete this.rowError[q.slug];
-    console.log(q.questionId+"this question")
+    console.log(week, day+"this question")
     this.catalog.setSchedule(q.questionId, q.courseOfferingId, week, day).subscribe({
       next: () => {
         this.savingSlug = null;

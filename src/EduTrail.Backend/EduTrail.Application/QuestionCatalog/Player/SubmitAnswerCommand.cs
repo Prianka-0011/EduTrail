@@ -8,6 +8,7 @@ namespace EduTrail.Application.QuestionCatalog
     public class SubmitAnswerCommand : IRequest<SubmissionResultDto?>
     {
         public Guid InstanceId { get; set; }
+        public Guid QuestionId { get; set; }
         public JsonElement Answers { get; set; }
         public Guid CourseOfferingId { get; set; }
 
@@ -38,7 +39,8 @@ namespace EduTrail.Application.QuestionCatalog
                 var instance = _store.Get(request.InstanceId);
                 if (instance is null) return null;
 
-                var files = await _reader.GetQuestionFilesAsync(request.InstanceId, instance.CourseOfferingId);
+//get here the instance
+                var files = await _reader.GetQuestionFilesAsync(request.QuestionId, instance.CourseOfferingId);
                 if (files is null) return null;
 
                 var feedback = await _grader.GradeAsync(files.QuestionHtml, request.Answers, instance.CorrectAnswers);

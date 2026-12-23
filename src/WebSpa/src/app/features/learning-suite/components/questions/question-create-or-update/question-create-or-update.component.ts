@@ -30,7 +30,7 @@ const EMPTY_ID = '00000000-0000-0000-0000-000000000000';
   templateUrl: './question-create-or-update.component.html',
   styleUrls: ['./question-create-or-update.component.scss']
 })
-export class QuestionCreateOrUpdateComponent implements OnInit {
+export class QuestionCreateOrUpdateComponent {
 
   @Output() saved = new EventEmitter<void>();
   @Output() cancel = new EventEmitter<void>();
@@ -46,9 +46,7 @@ export class QuestionCreateOrUpdateComponent implements OnInit {
   error = '';
 
   constructor(private qs: QuestionCatalogService, private router: Router) {}
-  ngOnInit(): void {
-    throw new Error('Method not implemented.');
-  }
+ 
   @Input() questionId: string | null = null;
   save(): void {
     if (!this.title.trim()) { this.error = 'Title is required.'; return; }

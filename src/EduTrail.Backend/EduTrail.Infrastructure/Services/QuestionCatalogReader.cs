@@ -36,7 +36,7 @@ namespace EduTrail.Infrastructure.Services
 
             var items = await _context.Questions
                 .AsNoTracking()
-                .Where(q => q.CourseOfferingId == courseOfferingId)
+                 .Where(q => q.CourseOfferingId == courseOfferingId)
                 .Select(q => new QuestionCatalogItemDto
                 {
                     QuestionId = q.Id,
@@ -101,7 +101,7 @@ namespace EduTrail.Infrastructure.Services
             {
                 Id = Guid.NewGuid(),
                 // CourseOfferingId = draft.CourseOfferingId,
-                CourseOfferingId = Guid.Parse("01a1a9f0-6cac-7f6b-9f29-cdc80e119491"),
+                CourseOfferingId = draft.CourseOfferingId,
                 Title = draft.Title,
                 Topic = draft.Topic,
                 Slug = slug,

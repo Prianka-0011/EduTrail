@@ -1,0 +1,274 @@
+
+<div class="questions-container">
+
+  <!-- HEADER -->
+  <div class="questions-header">
+    <div class="title-section">
+    <i class="bi bi-patch-question"></i>
+
+    <div class="title-content">
+        <h2>Questions</h2>
+        <p>Manage and explore questions organised by week and day.</p>
+    </div>
+    </div>
+
+    <div class="header-actions">
+      <span class="total-count">
+        <i class="bi bi-collection"></i>
+        {{ weeks.length }} Weeks
+      </span>
+    </div>
+  </div>
+
+  <!-- STATES -->
+  <div *ngIf="loading" class="state-msg">
+    <i class="bi bi-arrow-repeat"></i>
+    Loading questions...
+  </div>
+
+  <div *ngIf="error" class="state-msg error">
+    <i class="bi bi-exclamation-circle"></i>
+    {{ error }}
+  </div>
+
+  <!-- QUESTION TREE -->
+  <div *ngIf="!loading && !error" class="questions-list">
+
+    <div class="week-group" *ngFor="let week of weeks">
+
+      <!-- WEEK HEADER -->
+      <button
+        type="button"
+        class="week-header"
+        (click)="toggleWeek(week)">
+
+        <div class="week-heading">
+          <span class="expand-icon">
+            <i class="bi"
+              [ngClass]="week.open ? 'bi-chevron-down' : 'bi-chevron-right'">
+            </i>
+          </span>
+
+          <span class="week-icon">
+            <i class="bi bi-calendar-week"></i>
+          </span>
+
+          <span class="week-label">{{ week.label }}</span>
+        </div>
+
+        <div class="week-meta">
+          <span class="count">
+            {{ totalQuestions(week) }}
+            {{ totalQuestions(week) === 1 ? 'Question' : 'Questions' }}
+          </span>
+        </div>
+
+      </button>
+
+      <!-- WEEK CONTENT -->
+      <div class="week-body" *ngIf="week.open">
+
+        <div class="day-group" *ngFor="let day of week.days">
+
+          <!-- DAY HEADER -->
+          <button
+            type="button"
+            class="day-header"
+            (click)="toggleDay(week, day)">
+
+            <span class="day-heading">
+              <i class="bi"
+                [ngClass]="day.open ? 'bi-chevron-down' : 'bi-chevron-right'">
+              </i>
+
+              <i class="bi bi-calendar-day day-icon"></i>
+
+              <span>{{ day.label }}</span>
+            </span>
+
+            <span class="day-count">
+              {{ day.questions.length }}
+            </span>
+
+          </button>
+
+          <!-- DAY QUESTIONS -->
+          <div class="day-body" *ngIf="day.open">
+
+            <!-- STUDENT VIEW -->
+            <ng-container *ngIf="!isInstructor">
+
+              <button
+                type="button"
+                class="question-row"
+                *ngFor="let q of day.questions"
+                (click)="openQuestionDetail(q)">
+
+                <div class="question-main">
+
+                  <span class="question-icon">
+                    <i class="bi bi-file-earmark-text"></i>
+                  </span>
+
+                  <div class="question-info">
+                    <span class="question-title">{{ q.title }}</span>
+
+                    <span class="question-topic" *ngIf="q.topic">
+                      <i class="bi bi-tag"></i>
+                      {{ q.topic }}
+                    </span>
+                  </div>
+
+                </div>
+
+                <span class="question-open">
+                  <i class="bi bi-arrow-up-right"></i>
+                </span>
+
+              </button>
+
+            </ng-container>
+
+            <!-- INSTRUCTOR VIEW -->
+            <ng-container *ngIf="isInstructor">
+
+              <div
+                class="question-row instructor-row"
+                *ngFor="let q of day.questions">
+
+                <div class="question-main">
+
+                  <span class="question-icon">
+                    <i class="bi bi-file-earmark-text"></i>
+                  </span>
+
+                  <div class="question-info">
+                    <span class="question-title">{{ q.title }}</span>
+
+                    <span class="question-topic" *ngIf="q.topic">
+                      <i class="bi bi-tag"></i>
+                      {{ q.topic }}
+                    </span>
+                  </div>
+
+                </div>
+
+                <div class="question-controls">
+
+                  <div class="schedule-inputs">
+
+                    <label class="schedule-field">
+                      <span>Week</span>
+                      <input
+                        type="number"
+                        min="1"
+                        class="schedule-input"
+                        [(ngModel)]="q.week"
+                        placeholder="–">
+                    </label>
+
+                    <label class="schedule-field">
+                      <span>Day</span>
+                      <input
+                        type="number"
+                        min="1"
+                        class="schedule-input"
+                        [(ngModel)]="q.day"
+                        placeholder="–">
+                    </label>
+
+                  </div>
+
+                  <button
+                    type="button"
+                    class="save-btn"
+                    (click)="save(q)"
+                    [disabled]="savingSlug === q.slug">
+
+                    <i class="bi"
+                      [ngClass]="savingSlug === q.slug
+                        ? 'bi-arrow-repeat'
+                        : 'bi-check2'">
+                    </i>
+
+                    {{ savingSlug === q.slug ? 'Saving...' : 'Save' }}
+
+                  </button>
+
+                  <span
+                    class="saved-status"
+                    *ngIf="savedSlug === q.slug">
+                    <i class="bi bi-check-circle-fill"></i>
+                    Saved
+                  </span>
+
+                  <button
+                    type="button"
+                    class="open-btn"
+                    (click)="openQuestionDetail(q)"
+                    title="Open question">
+
+                    <i class="bi bi-box-arrow-up-right"></i>
+
+                  </button>
+
+                  <span
+                    class="row-error"
+                    *ngIf="rowError[q.slug]">
+                    {{ rowError[q.slug] }}
+                  </span>
+
+                </div>
+
+              </div>
+
+            </ng-container>
+
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- EMPTY STATE -->
+    <div *ngIf="weeks.length === 0" class="empty-state">
+      <i class="bi bi-inbox"></i>
+      <h3>No questions found</h3>
+      <p>There are currently no questions available.</p>
+    </div>
+
+  </div>
+
+</div>
+<!-- QUESTION DETAIL DRAWER -->
+<app-side-drawer
+  [opened]="questionDrawerOpen"
+  width="1200px"
+  (closed)="closeQuestionDrawer()"
+  [headerTemplate]="questionDrawerHeader">
+
+  <ng-container *ngIf="questionDrawerOpen && selectedQuestion">
+
+    <app-question-detail
+      [questionId]="selectedQuestion.questionId"
+      [courseOfferingId]="selectedQuestion.courseOfferingId"
+      (cancel)="closeQuestionDrawer()">
+    </app-question-detail>
+
+  </ng-container>
+
+</app-side-drawer>
+
+
+<!-- DRAWER HEADER -->
+<ng-template #questionDrawerHeader>
+  <div class="d-flex align-items-center gap-2">
+    <div class="question-drawer-header">
+
+      <i class="header-icon bi bi-patch-question"></i>
+
+      <h2>Question Details</h2>
+
+    </div>
+  </div>
+</ng-template>

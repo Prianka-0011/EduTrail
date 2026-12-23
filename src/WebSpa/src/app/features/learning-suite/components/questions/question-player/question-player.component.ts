@@ -45,8 +45,8 @@ export class QuestionPlayerComponent implements OnInit {
     
   // this.questionId = this.route.snapshot.paramMap.get('questionId')!;
   // this.courseOfferingId = this.route.snapshot.queryParamMap.get('courseOfferingId')!;
-  this.questionId = 'c78e515a-733d-404a-bea5-8e57a8d50d41';
-  this.courseOfferingId = '01a1a9f0-6cac-7f6b-9f29-cdc80e119491';
+  this.questionId = '5775544a-2338-4d78-8698-4c8004166b1a';
+  this.courseOfferingId = '019fe520-c566-70f2-a4da-8754f8711033';
     this.loadInstance();
   }
 
@@ -74,7 +74,7 @@ export class QuestionPlayerComponent implements OnInit {
     this.submitting = true;
     this.result = null;
 
-    this.qs.submitAnswer(this.instanceId, answers).subscribe({
+    this.qs.submitAnswer(this.questionId,this.instanceId,this.courseOfferingId, answers).subscribe({
       next: result => {
         this.result = result;
         this.submitting = false;

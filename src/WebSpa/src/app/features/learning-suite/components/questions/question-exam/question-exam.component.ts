@@ -46,7 +46,7 @@ export class QuestionExamComponent implements OnInit, OnDestroy {
     private route: ActivatedRoute
   ) {}
   readonly formatTime = formatTime;
-
+  questionId!: string;
   phase: ExamPhase = 'loading';
   loadError = false;
   currentIndex = 0;
@@ -55,7 +55,7 @@ export class QuestionExamComponent implements OnInit, OnDestroy {
   scores: number[] = [];
   showConfirm = false;
   unansweredCount = 0;
-
+  courseOfferingId!: string;
   private timerHandle: ReturnType<typeof setInterval> | null = null;
 
   ngOnInit(): void {
@@ -132,7 +132,7 @@ export class QuestionExamComponent implements OnInit, OnDestroy {
     this.phase = 'submitting';
     const allAnswers = this.renderers.toArray().map(r => r.getAnswers());
     forkJoin(
-      this.examQuestions.map((q, i) => this.qs.submitAnswer(q.instanceId, allAnswers[i]))
+      this.examQuestions.map((q, i) => this.qs.submitAnswer(this.questionId,q.instanceId, this.courseOfferingId, allAnswers[i]))
     ).subscribe({
       next: results => {
         this.scores = results.map(r => r.score);
