@@ -33,7 +33,7 @@ namespace EduTrail.Application.QuestionCatalog
 
             public async Task<QuestionInstanceDto?> Handle(CreateQuestionInstanceCommand request, CancellationToken cancellationToken)
             {
-                var files = await _reader.GetQuestionFilesAsync(request.CourseOfferingId, request.Id);
+                var files = await _reader.GetQuestionFilesAsync(request.Id, request.CourseOfferingId);
                 if (files is null) return null;
 
                 var generated = await _python.GenerateAsync(files.ServerPy);

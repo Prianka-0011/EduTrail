@@ -39,6 +39,8 @@ namespace EduTrail.Infrastructure.Services
                 .Where(q => q.CourseOfferingId == courseOfferingId)
                 .Select(q => new QuestionCatalogItemDto
                 {
+                    QuestionId = q.Id,
+                    CourseOfferingId = q.CourseOfferingId?? Guid.NewGuid(),
                     Slug = q.Slug,
                     Title = q.Title,
                     Topic = q.Topic,
@@ -60,19 +62,15 @@ namespace EduTrail.Infrastructure.Services
         }
 
         public async Task<QuestionFiles?> GetQuestionFilesAsync(
-            Guid id,
+            Guid questionId,
             Guid courseOfferingId)
         {
-            // var scourseOfferingId = courseOfferingId;
-            // if (string.IsNullOrWhiteSpace(slug) ||
-            //         !Regex.IsMatch(slug, "^[a-z0-9-]+$"))
-            //         return null;
-
+            
                 var question = await _context.Questions
                     .AsNoTracking()
                     .FirstOrDefaultAsync(q =>
                         q.CourseOfferingId == courseOfferingId &&
-                        q.Id == id);
+                        q.Id == questionId);
 
                 if (question is null)
                     return null;
@@ -103,7 +101,7 @@ namespace EduTrail.Infrastructure.Services
             {
                 Id = Guid.NewGuid(),
                 // CourseOfferingId = draft.CourseOfferingId,
-                CourseOfferingId = Guid.Parse("019fe520-c566-70f2-a4da-8754f8711033"),
+                CourseOfferingId = Guid.Parse("01a1a9f0-6cac-7f6b-9f29-cdc80e119491"),
                 Title = draft.Title,
                 Topic = draft.Topic,
                 Slug = slug,
@@ -120,75 +118,32 @@ namespace EduTrail.Infrastructure.Services
             return question.Slug;
         }
 
-        // public async Task<string?> CreateQuestionAsync(QuestionDraft draft)
-        // {
-        //     var questionsPath = ResolveQuestionsPath();
-        //     if (questionsPath is null) return null;
-
-        //     // Derive a filesystem-safe slug from the title; slugify only yields [a-z0-9-],
-        //     // so the resulting path can't escape the questions directory.
-        //     var baseSlug = Slugify(draft.Title);
-        //     if (string.IsNullOrEmpty(baseSlug)) baseSlug = "question";
-
-        //     var slug = baseSlug;
-        //     var counter = 2;
-        //     while (Directory.Exists(Path.Combine(questionsPath, slug)))
-        //         slug = $"{baseSlug}-{counter++}";
-
-        //     var dir = Path.Combine(questionsPath, slug);
-        //     Directory.CreateDirectory(dir);
-
-        //     var info = new
-        //     {
-        //         uuid = Guid.NewGuid().ToString(),
-        //         title = draft.Title,
-        //         topic = draft.Topic,
-        //         tags = draft.Tags,
-        //         type = "v3",
-        //         showCorrectAnswer = true
-        //     };
-
-        //     var jsonOpts = new JsonSerializerOptions { WriteIndented = true };
-        //     await File.WriteAllTextAsync(Path.Combine(dir, "info.json"), JsonSerializer.Serialize(info, jsonOpts));
-        //     await File.WriteAllTextAsync(Path.Combine(dir, "question.html"), draft.QuestionHtml);
-        //     await File.WriteAllTextAsync(Path.Combine(dir, "server.py"), draft.ServerPy);
-
-        //     return slug;
-        // }
 
         private static string Slugify(string title) =>
             Regex.Replace(title.ToLowerInvariant().Trim(), "[^a-z0-9]+", "-").Trim('-');
 
-        public async Task<bool> SetScheduleAsync(string slug, int? week, int? day)
+        public async Task<bool> SetScheduleAsync(
+            Guid questionId,
+            Guid courseOfferingId,
+            int? week,
+            int? day)
         {
-            // Reject anything other than a simple slug before touching the filesystem.
-            if (string.IsNullOrWhiteSpace(slug) || !Regex.IsMatch(slug, "^[a-z0-9-]+$"))
+            if (questionId == Guid.Empty || courseOfferingId == Guid.Empty)
                 return false;
 
-            var questionsPath = ResolveQuestionsPath();
-            if (questionsPath is null) return false;
+            var question = await _context.Questions
+                .FirstOrDefaultAsync(q =>
+                    q.Id == questionId &&
+                    q.CourseOfferingId == courseOfferingId);
 
-            var infoPath = Path.Combine(questionsPath, slug, "info.json");
-            if (!File.Exists(infoPath)) return false;
-
-            System.Text.Json.Nodes.JsonObject obj;
-            try
-            {
-                var json = await File.ReadAllTextAsync(infoPath);
-                obj = System.Text.Json.Nodes.JsonNode.Parse(json) as System.Text.Json.Nodes.JsonObject
-                      ?? new System.Text.Json.Nodes.JsonObject();
-            }
-            catch (JsonException)
-            {
+            if (question == null)
                 return false;
-            }
 
-            // Set the value, or remove the key entirely when clearing (null => unassigned).
-            if (week is null) obj.Remove("week"); else obj["week"] = week.Value;
-            if (day is null) obj.Remove("day"); else obj["day"] = day.Value;
+            question.Week = week;
+            question.Day = day;
 
-            var jsonOpts = new JsonSerializerOptions { WriteIndented = true };
-            await File.WriteAllTextAsync(infoPath, obj.ToJsonString(jsonOpts));
+            await _context.SaveChangesAsync();
+
             return true;
         }
 
@@ -215,10 +170,6 @@ namespace EduTrail.Infrastructure.Services
             return true;
         }
 
-        // Finds the questions directory. An absolute QuestionCatalog:QuestionsPath is used as-is;
-        // a relative one (default "questions") is searched for by walking up from the app's
-        // output directory and the current working directory, so it resolves whether the API is
-        // launched from the repo root or elsewhere.
         private string? ResolveQuestionsPath()
         {
             var configured = _configuration["QuestionCatalog:QuestionsPath"];

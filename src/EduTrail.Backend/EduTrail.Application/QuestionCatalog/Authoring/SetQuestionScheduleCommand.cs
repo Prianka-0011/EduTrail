@@ -12,7 +12,8 @@ namespace EduTrail.Application.QuestionCatalog
     // authoring actions; the role check lives in the handler because roles aren't in the JWT.
     public class SetQuestionScheduleCommand : IRequest<SetQuestionScheduleOutcome>
     {
-        public string Slug { get; set; } = string.Empty;
+        public Guid QuestionId { get; set; }
+        public Guid CourseOfferingId { get; set; }
         public int? Week { get; set; }
         public int? Day { get; set; }
 
@@ -40,7 +41,7 @@ namespace EduTrail.Application.QuestionCatalog
                 if ((request.Week is < 1) || (request.Day is < 1))
                     return SetQuestionScheduleOutcome.Invalid;
 
-                return await _writer.SetScheduleAsync(request.Slug, request.Week, request.Day)
+                return await _writer.SetScheduleAsync(request.QuestionId,request.CourseOfferingId,request.Week, request.Day)
                     ? SetQuestionScheduleOutcome.Updated
                     : SetQuestionScheduleOutcome.NotFound;
             }

@@ -43,12 +43,16 @@ export class QuestionPlayerComponent implements OnInit {
   courseOfferingId!: string;
   ngOnInit(): void {
     
-  this.questionId = this.route.snapshot.paramMap.get('questionId')!;
-  this.courseOfferingId = this.route.snapshot.queryParamMap.get('courseOfferingId')!;
+  // this.questionId = this.route.snapshot.paramMap.get('questionId')!;
+  // this.courseOfferingId = this.route.snapshot.queryParamMap.get('courseOfferingId')!;
+  this.questionId = 'c78e515a-733d-404a-bea5-8e57a8d50d41';
+  this.courseOfferingId = '01a1a9f0-6cac-7f6b-9f29-cdc80e119491';
     this.loadInstance();
   }
 
   private loadInstance(): void {
+    console.log("courseOfferingId"+this.courseOfferingId)
+    console.log("questionId"+this.questionId)
     this.qs.createInstance(this.questionId,this.courseOfferingId).subscribe({
       next: instance => {
         this.instanceId = instance.instanceId;
